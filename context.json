@@ -1,27 +1,27 @@
 {
- "updated": "2026-11-28T07:38:37+00:00",
+ "updated": "2026-11-28T21:17:48+00:00",
  "games": {
   "NO @ CIN": {
    "spread_home": -9.5,
    "total": 48.5,
    "tt_home": 29.5,
    "tt_away": 19.5,
-   "temp": 53,
-   "wind": 13,
-   "gust": 35,
+   "temp": 50,
+   "wind": 14,
+   "gust": 39,
    "pop": 100,
-   "precip": 16.9
+   "precip": 0.0
   },
   "TEN @ JAX": {
    "spread_home": -14.0,
    "total": 48.5,
    "tt_home": 31.5,
    "tt_away": 16.5,
-   "temp": 64,
-   "wind": 6,
-   "gust": 17,
-   "pop": 6,
-   "precip": 1.5
+   "temp": 66,
+   "wind": 8,
+   "gust": 22,
+   "pop": 4,
+   "precip": 0.0
   },
   "NYG @ IND": {
    "spread_home": 5.5,
@@ -35,17 +35,17 @@
    "total": 40.0,
    "tt_home": 16.5,
    "tt_away": 23.5,
-   "temp": 75,
-   "wind": 3,
+   "temp": 76,
+   "wind": 4,
    "gust": 9,
-   "pop": 6,
+   "pop": 8,
    "precip": 0.0
   },
   "BAL @ HOU": {
    "spread_home": -6.5,
    "total": 47.5,
    "tt_home": 27.5,
-   "tt_away": 19.5,
+   "tt_away": 19.75,
    "dome": true
   },
   "ATL @ MIN": {
@@ -70,43 +70,43 @@
    "dome": true
   },
   "SEA @ SF": {
-   "spread_home": 1.0,
-   "total": 42.5,
+   "spread_home": 1.5,
+   "total": 42.0,
    "tt_home": 20.5,
-   "tt_away": 21.5,
-   "temp": 62,
+   "tt_away": 20.5,
+   "temp": 59,
    "wind": 12,
-   "gust": 30,
-   "pop": 64,
-   "precip": 0.1
+   "gust": 23,
+   "pop": 42,
+   "precip": 0.4
   },
   "LV @ CLE": {
    "spread_home": -4.5,
    "total": 39.0,
    "tt_home": 22.5,
    "tt_away": 16.5,
-   "temp": 50,
-   "wind": 10,
-   "gust": 29,
+   "temp": 48,
+   "wind": 17,
+   "gust": 38,
    "pop": 100,
-   "precip": 6.1
+   "precip": 3.6
   },
   "CAR @ TB": {
    "spread_home": -3.0,
    "total": 43.5,
    "tt_home": 23.5,
    "tt_away": 20.5,
-   "temp": 66,
-   "wind": 7,
+   "temp": 67,
+   "wind": 8,
    "gust": 12,
-   "pop": 21,
+   "pop": 20,
    "precip": 0.0
   },
   "KC @ LA": {
-   "spread_home": 1.0,
-   "total": 44.5,
-   "tt_home": 22.5,
-   "tt_away": 21.5,
+   "spread_home": 0.5,
+   "total": 43.5,
+   "tt_home": 24.5,
+   "tt_away": 28.0,
    "dome": true
   }
  }
