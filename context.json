@@ -1,11 +1,16 @@
 {
- "updated": "2026-11-29T22:15:37+00:00",
+ "updated": "2026-11-29T22:17:46+00:00",
  "games": {
   "LV @ CLE": {
    "spread_home": -6.0,
    "total": 38.0,
    "tt_home": 22.5,
-   "tt_away": 15.5
+   "tt_away": 15.5,
+   "temp": 47,
+   "wind": 10,
+   "gust": 29,
+   "pop": 96,
+   "precip": 4.0
   },
   "CAR @ TB": {
    "spread_home": -3.0,
@@ -79,7 +84,7 @@
    "precip": 0.0
   },
   "WAS @ TEN": {
-   "spread_home": 4.5,
+   "spread_home": 5.0,
    "total": 47.5,
    "tt_home": 24.0,
    "tt_away": 26.5,
@@ -96,7 +101,7 @@
   },
   "MIA @ DEN": {
    "spread_home": -14.5,
-   "total": 38.75,
+   "total": 39.25,
    "tt_home": 26.5,
    "tt_away": 10.5,
    "temp": 32,
