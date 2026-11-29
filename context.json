@@ -1,27 +1,17 @@
 {
- "updated": "2026-11-29T22:17:46+00:00",
+ "updated": "2026-11-29T22:45:59+00:00",
  "games": {
   "LV @ CLE": {
    "spread_home": -6.0,
-   "total": 38.0,
+   "total": 37.5,
    "tt_home": 22.5,
-   "tt_away": 15.5,
-   "temp": 47,
-   "wind": 10,
-   "gust": 29,
-   "pop": 96,
-   "precip": 4.0
+   "tt_away": 15.5
   },
   "CAR @ TB": {
    "spread_home": -3.0,
    "total": 43.5,
    "tt_home": 23.5,
-   "tt_away": 20.5,
-   "temp": 63,
-   "wind": 5,
-   "gust": 15,
-   "pop": 7,
-   "precip": 0.0
+   "tt_away": 20.5
   },
   "KC @ LA": {
    "spread_home": 1.5,
@@ -33,12 +23,7 @@
   "JAX @ CHI": {
    "spread_home": -3.5,
    "total": 49.5,
-   "tt_home": 28.5,
-   "temp": 44,
-   "wind": 6,
-   "gust": 10,
-   "pop": 24,
-   "precip": 0.0
+   "tt_home": 28.5
   },
   "GB @ NO": {
    "spread_home": 5.5,
@@ -47,52 +32,32 @@
   },
   "SF @ NYG": {
    "spread_home": 6.5,
-   "total": 46.5,
-   "temp": 42,
-   "wind": 9,
-   "gust": 14,
-   "pop": 4,
-   "precip": 0.0
+   "total": 46.5
   },
   "DET @ ATL": {
-   "spread_home": 4.0,
+   "spread_home": 4.5,
    "total": 50.5,
    "tt_home": 21.5,
-   "tt_away": 27.5,
+   "tt_away": 28.5,
    "dome": true
   },
   "LAC @ TB": {
    "spread_home": -5.5,
    "total": 40.5,
    "tt_home": 22.5,
-   "tt_away": 16.5,
-   "temp": 82,
-   "wind": 7,
-   "gust": 6,
-   "pop": 9,
-   "precip": 0.0
+   "tt_away": 16.5
   },
   "CIN @ CLE": {
    "spread_home": 5.5,
-   "total": 46.5,
-   "tt_home": 20.0,
-   "tt_away": 27.5,
-   "temp": 43,
-   "wind": 9,
-   "gust": 15,
-   "pop": 13,
-   "precip": 0.0
+   "total": 45.5,
+   "tt_home": 20.5,
+   "tt_away": 27.0
   },
   "WAS @ TEN": {
-   "spread_home": 5.0,
-   "total": 47.5,
+   "spread_home": 5.5,
+   "total": 48.25,
    "tt_home": 24.0,
-   "tt_away": 26.5,
-   "temp": 61,
-   "wind": 2,
-   "gust": 4,
-   "pop": 31,
-   "precip": 0.0
+   "tt_away": 26.5
   },
   "PHI @ ARI": {
    "spread_home": 3.5,
@@ -101,29 +66,20 @@
   },
   "MIA @ DEN": {
    "spread_home": -14.5,
-   "total": 39.25,
+   "total": 38.5,
    "tt_home": 26.5,
-   "tt_away": 10.5,
-   "temp": 32,
-   "wind": 3,
-   "gust": 6,
-   "pop": 7,
-   "precip": 0.0
+   "tt_away": 11.5
   },
   "CAR @ MIN": {
    "spread_home": -5.0,
    "total": 42.5,
+   "tt_home": 21.5,
    "dome": true
   },
   "BUF @ NE": {
    "spread_home": 13.5,
    "total": 44.5,
-   "tt_away": 35.5,
-   "temp": 32,
-   "wind": 7,
-   "gust": 20,
-   "pop": 2,
-   "precip": 0.0
+   "tt_away": 35.5
   }
  }
 }
