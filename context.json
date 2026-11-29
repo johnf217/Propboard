@@ -1,9 +1,9 @@
 {
- "updated": "2026-11-29T21:27:01+00:00",
+ "updated": "2026-11-29T21:56:12+00:00",
  "games": {
   "LV @ CLE": {
-   "spread_home": -5.5,
-   "total": 37.5,
+   "spread_home": -6.0,
+   "total": 38.0,
    "tt_home": 22.5,
    "tt_away": 15.5,
    "temp": 47,
@@ -34,7 +34,6 @@
    "spread_home": -3.0,
    "total": 50.0,
    "tt_home": 28.5,
-   "tt_away": 30.5,
    "temp": 44,
    "wind": 6,
    "gust": 10,
@@ -44,7 +43,6 @@
   "GB @ NO": {
    "spread_home": 5.5,
    "total": 45.5,
-   "tt_home": 28.5,
    "tt_away": 28.5,
    "dome": true
   },
@@ -90,7 +88,7 @@
    "spread_home": 4.5,
    "total": 47.5,
    "tt_home": 24.0,
-   "tt_away": 27.5,
+   "tt_away": 26.5,
    "temp": 61,
    "wind": 2,
    "gust": 4,
@@ -121,6 +119,7 @@
   "BUF @ NE": {
    "spread_home": 13.5,
    "total": 44.5,
+   "tt_away": 35.5,
    "temp": 32,
    "wind": 7,
    "gust": 20,
