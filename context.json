@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14T05:18:25+00:00",
+ "updated": "2026-12-14T05:53:15+00:00",
  "games": {
   "PIT @ JAX": {
    "spread_home": -6.5,
@@ -24,8 +24,8 @@
    "total": 39.5,
    "tt_home": 14.5,
    "tt_away": 24.5,
-   "temp": 41,
-   "wind": 6,
+   "temp": 42,
+   "wind": 5,
    "gust": 15,
    "pop": 1,
    "precip": 0.0
@@ -35,8 +35,8 @@
    "total": 53.5,
    "tt_home": 27.5,
    "tt_away": 25.5,
-   "temp": 26,
-   "wind": 5,
+   "temp": 28,
+   "wind": 4,
    "gust": 5,
    "pop": 8,
    "precip": 0.0
@@ -46,29 +46,29 @@
    "total": 39.5,
    "tt_home": 20.5,
    "tt_away": 17.5,
-   "temp": 37,
-   "wind": 4,
+   "temp": 36,
+   "wind": 10,
    "gust": 7,
    "pop": 4,
-   "precip": 0.0
+   "precip": 0.6
   },
   "ATL @ WAS": {
    "spread_home": -5.5,
    "total": 40.5,
    "tt_home": 23.5,
    "tt_away": 16.5,
-   "temp": 39,
-   "wind": 6,
+   "temp": 42,
+   "wind": 9,
    "gust": 12,
    "pop": 3,
    "precip": 0.0
   },
   "CLE @ NYG": {
    "spread_home": -2.5,
-   "total": 38.5,
+   "total": 38.75,
    "tt_home": 20.5,
    "tt_away": 18.5,
-   "temp": 42,
+   "temp": 41,
    "wind": 8,
    "gust": 15,
    "pop": 3,
@@ -76,22 +76,22 @@
   },
   "CIN @ CAR": {
    "spread_home": 3.5,
-   "total": 53.0,
+   "total": 53.5,
    "tt_home": 24.5,
-   "tt_away": 28.0,
-   "temp": 42,
-   "wind": 11,
+   "tt_away": 28.5,
+   "temp": 49,
+   "wind": 6,
    "gust": 28,
    "pop": 8,
    "precip": 0.0
   },
   "MIA @ GB": {
    "spread_home": -13.5,
-   "total": 42.5,
+   "total": 43.0,
    "tt_home": 28.0,
-   "tt_away": 21.0,
-   "temp": 31,
-   "wind": 7,
+   "tt_away": 14.5,
+   "temp": 30,
+   "wind": 6,
    "gust": 14,
    "pop": 6,
    "precip": 0.0
@@ -102,25 +102,25 @@
    "tt_home": 26.5,
    "tt_away": 19.5,
    "temp": 58,
-   "wind": 19,
+   "wind": 6,
    "gust": 30,
    "pop": 16,
-   "precip": 0.1
+   "precip": 0.0
   },
   "JAX @ HOU": {
    "spread_home": 2.5,
    "total": 47.5,
-   "tt_home": 23.0,
+   "tt_home": 22.0,
    "tt_away": 24.5,
    "dome": true
   },
   "IND @ TEN": {
    "spread_home": -1.5,
-   "total": 47.0,
+   "total": 47.5,
    "tt_home": 23.5,
    "tt_away": 22.5,
-   "temp": 41,
-   "wind": 8,
+   "temp": 49,
+   "wind": 6,
    "gust": 12,
    "pop": 1,
    "precip": 0.0
