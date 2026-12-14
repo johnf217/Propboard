@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14T05:56:25+00:00",
+ "updated": "2026-12-14T06:35:34+00:00",
  "games": {
   "PIT @ JAX": {
    "spread_home": -6.5,
@@ -9,7 +9,7 @@
    "temp": 66,
    "wind": 5,
    "gust": 11,
-   "pop": 85,
+   "pop": 86,
    "precip": 1.8
   },
   "SF @ LAC": {
@@ -98,7 +98,7 @@
   },
   "NO @ TB": {
    "spread_home": -6.5,
-   "total": 44.5,
+   "total": 45.0,
    "tt_home": 26.5,
    "tt_away": 19.5,
    "temp": 58,
@@ -111,11 +111,11 @@
    "spread_home": 2.5,
    "total": 47.5,
    "tt_home": 22.0,
-   "tt_away": 24.5,
+   "tt_away": 24.0,
    "dome": true
   },
   "IND @ TEN": {
-   "spread_home": -1.5,
+   "spread_home": -0.5,
    "total": 47.5,
    "tt_home": 23.5,
    "tt_away": 22.5,
@@ -127,7 +127,7 @@
   },
   "NYJ @ ARI": {
    "spread_home": 3.5,
-   "total": 45.5,
+   "total": 44.5,
    "tt_home": 21.5,
    "tt_away": 24.5,
    "dome": true
@@ -140,7 +140,7 @@
    "dome": true
   },
   "DAL @ LA": {
-   "spread_home": -5.5,
+   "spread_home": -4.5,
    "total": 51.5,
    "tt_home": 28.5,
    "tt_away": 22.5,
