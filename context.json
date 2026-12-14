@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14T04:34:31+00:00",
+ "updated": "2026-12-14T05:18:25+00:00",
  "games": {
   "PIT @ JAX": {
    "spread_home": -6.5,
@@ -32,9 +32,9 @@
   },
   "CHI @ BUF": {
    "spread_home": -2.5,
-   "total": 52.5,
+   "total": 53.5,
    "tt_home": 27.5,
-   "tt_away": 24.5,
+   "tt_away": 25.5,
    "temp": 26,
    "wind": 5,
    "gust": 5,
@@ -88,8 +88,8 @@
   "MIA @ GB": {
    "spread_home": -13.5,
    "total": 42.5,
-   "tt_home": 38.5,
-   "tt_away": 27.5,
+   "tt_home": 28.0,
+   "tt_away": 21.0,
    "temp": 31,
    "wind": 7,
    "gust": 14,
@@ -116,7 +116,7 @@
   },
   "IND @ TEN": {
    "spread_home": -1.5,
-   "total": 46.5,
+   "total": 47.0,
    "tt_home": 23.5,
    "tt_away": 22.5,
    "temp": 41,
