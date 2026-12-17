@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-16T21:55:19+00:00",
+ "updated": "2026-12-17T01:56:52+00:00",
  "games": {
   "SF @ LAC": {
    "spread_home": 10.5,
@@ -13,7 +13,7 @@
    "total": 39.5,
    "tt_home": 13.5,
    "tt_away": 25.5,
-   "temp": 40,
+   "temp": 39,
    "wind": 4,
    "gust": 8,
    "pop": 0,
@@ -26,9 +26,9 @@
    "tt_away": 27.5,
    "temp": 31,
    "wind": 11,
-   "gust": 26,
+   "gust": 28,
    "pop": 10,
-   "precip": 0.1
+   "precip": 0.0
   },
   "BAL @ PIT": {
    "spread_home": -2.5,
@@ -36,8 +36,8 @@
    "tt_home": 20.5,
    "tt_away": 18.5,
    "temp": 42,
-   "wind": 10,
-   "gust": 26,
+   "wind": 9,
+   "gust": 25,
    "pop": 8,
    "precip": 0.0
   },
@@ -47,8 +47,8 @@
    "tt_home": 23.5,
    "tt_away": 17.5,
    "temp": 48,
-   "wind": 8,
-   "gust": 22,
+   "wind": 11,
+   "gust": 25,
    "pop": 1,
    "precip": 0.0
   },
@@ -58,7 +58,7 @@
    "tt_home": 21.5,
    "tt_away": 19.5,
    "temp": 44,
-   "wind": 12,
+   "wind": 11,
    "gust": 22,
    "pop": 2,
    "precip": 0.0
@@ -69,7 +69,7 @@
    "tt_home": 25.5,
    "tt_away": 30.5,
    "temp": 53,
-   "wind": 5,
+   "wind": 4,
    "gust": 9,
    "pop": 0,
    "precip": 0.0
@@ -79,9 +79,9 @@
    "total": 42.5,
    "tt_home": 27.5,
    "tt_away": 13.5,
-   "temp": 37,
-   "wind": 7,
-   "gust": 12,
+   "temp": 39,
+   "wind": 10,
+   "gust": 22,
    "pop": 3,
    "precip": 0.0
   },
@@ -90,14 +90,14 @@
    "total": 42.5,
    "tt_home": 24.5,
    "tt_away": 17.5,
-   "temp": 63,
-   "wind": 6,
-   "gust": 7,
+   "temp": 62,
+   "wind": 7,
+   "gust": 8,
    "pop": 0,
    "precip": 0.0
   },
   "JAX @ HOU": {
-   "spread_home": -3.0,
+   "spread_home": -2.5,
    "total": 42.5,
    "tt_home": 22.5,
    "tt_away": 19.5,
@@ -122,7 +122,7 @@
    "dome": true
   },
   "DEN @ LV": {
-   "spread_home": 6.5,
+   "spread_home": 7.0,
    "total": 45.5,
    "tt_home": 18.5,
    "tt_away": 26.5,
@@ -137,7 +137,7 @@
   },
   "DET @ MIN": {
    "spread_home": -4.5,
-   "total": 45.0,
+   "total": 44.5,
    "tt_home": 24.5,
    "tt_away": 20.5,
    "dome": true
@@ -148,8 +148,8 @@
    "tt_home": 24.5,
    "tt_away": 13.5,
    "temp": 58,
-   "wind": 22,
-   "gust": 43,
+   "wind": 18,
+   "gust": 40,
    "pop": 1,
    "precip": 0.0
   }
