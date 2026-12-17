@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17T05:42:54+00:00",
+ "updated": "2026-12-17T18:37:50+00:00",
  "games": {
   "SF @ LAC": {
    "spread_home": 10.5,
@@ -10,12 +10,12 @@
   },
   "SEA @ PHI": {
    "spread_home": 11.5,
-   "total": 39.5,
+   "total": 39.0,
    "tt_home": 13.5,
    "tt_away": 25.5,
    "temp": 39,
-   "wind": 4,
-   "gust": 8,
+   "wind": 6,
+   "gust": 14,
    "pop": 0,
    "precip": 0.0
   },
@@ -23,11 +23,11 @@
    "spread_home": -3.0,
    "total": 56.5,
    "tt_home": 29.5,
-   "tt_away": 27.5,
+   "tt_away": 26.5,
    "temp": 31,
    "wind": 12,
    "gust": 28,
-   "pop": 18,
+   "pop": 12,
    "precip": 0.0
   },
   "BAL @ PIT": {
@@ -36,9 +36,9 @@
    "tt_home": 20.5,
    "tt_away": 18.5,
    "temp": 43,
-   "wind": 10,
-   "gust": 25,
-   "pop": 13,
+   "wind": 9,
+   "gust": 22,
+   "pop": 4,
    "precip": 0.0
   },
   "ATL @ WAS": {
@@ -46,10 +46,10 @@
    "total": 41.5,
    "tt_home": 23.5,
    "tt_away": 17.5,
-   "temp": 47,
-   "wind": 8,
-   "gust": 25,
-   "pop": 1,
+   "temp": 46,
+   "wind": 7,
+   "gust": 15,
+   "pop": 0,
    "precip": 0.0
   },
   "CLE @ NYG": {
@@ -57,10 +57,10 @@
    "total": 41.5,
    "tt_home": 21.5,
    "tt_away": 19.5,
-   "temp": 45,
+   "temp": 46,
    "wind": 10,
-   "gust": 22,
-   "pop": 3,
+   "gust": 18,
+   "pop": 2,
    "precip": 0.0
   },
   "CIN @ CAR": {
@@ -70,7 +70,7 @@
    "tt_away": 30.5,
    "temp": 52,
    "wind": 6,
-   "gust": 9,
+   "gust": 11,
    "pop": 0,
    "precip": 0.0
   },
@@ -80,7 +80,7 @@
    "tt_home": 27.5,
    "tt_away": 13.5,
    "temp": 40,
-   "wind": 11,
+   "wind": 9,
    "gust": 22,
    "pop": 2,
    "precip": 0.0
@@ -90,14 +90,14 @@
    "total": 42.5,
    "tt_home": 24.5,
    "tt_away": 17.5,
-   "temp": 62,
-   "wind": 6,
-   "gust": 8,
+   "temp": 64,
+   "wind": 7,
+   "gust": 9,
    "pop": 0,
    "precip": 0.0
   },
   "JAX @ HOU": {
-   "spread_home": -2.5,
+   "spread_home": -3.0,
    "total": 42.5,
    "tt_home": 22.5,
    "tt_away": 19.5,
@@ -108,21 +108,21 @@
    "total": 48.0,
    "tt_home": 23.5,
    "tt_away": 23.5,
-   "temp": 54,
-   "wind": 7,
-   "gust": 11,
+   "temp": 55,
+   "wind": 8,
+   "gust": 17,
    "pop": 0,
    "precip": 0.0
   },
   "NYJ @ ARI": {
-   "spread_home": 4.5,
+   "spread_home": 5.5,
    "total": 43.5,
-   "tt_home": 19.5,
+   "tt_home": 18.5,
    "tt_away": 24.5,
    "dome": true
   },
   "DEN @ LV": {
-   "spread_home": 7.0,
+   "spread_home": 6.5,
    "total": 45.5,
    "tt_home": 18.5,
    "tt_away": 26.5,
@@ -147,10 +147,10 @@
    "total": 37.5,
    "tt_home": 24.5,
    "tt_away": 13.5,
-   "temp": 60,
-   "wind": 23,
-   "gust": 40,
-   "pop": 3,
+   "temp": 59,
+   "wind": 22,
+   "gust": 43,
+   "pop": 0,
    "precip": 0.0
   }
  }
