@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-20T19:34:09+00:00",
+ "updated": "2026-12-20T19:39:43+00:00",
  "games": {
   "NYJ @ ARI": {
    "spread_home": 4.5,
    "total": 43.5,
    "tt_home": 19.5,
-   "tt_away": 23.5,
+   "tt_away": 24.5,
    "dome": true
   },
   "DEN @ LV": {
