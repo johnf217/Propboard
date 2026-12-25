@@ -1,14 +1,14 @@
 {
- "updated": "2026-12-25T01:55:15+00:00",
+ "updated": "2026-12-25T05:51:12+00:00",
  "games": {
   "GB @ CHI": {
    "spread_home": -3.5,
    "total": 48.0,
-   "tt_home": 26.5,
+   "tt_home": 26.25,
    "tt_away": 22.5,
-   "temp": 29,
-   "wind": 13,
-   "gust": 28,
+   "temp": 31,
+   "wind": 12,
+   "gust": 29,
    "pop": 1,
    "precip": 0.0
   },
@@ -17,9 +17,9 @@
    "total": 52.5,
    "tt_home": 24.5,
    "tt_away": 27.5,
-   "temp": 53,
-   "wind": 7,
-   "gust": 22,
+   "temp": 52,
+   "wind": 6,
+   "gust": 20,
    "pop": 1,
    "precip": 0.0
   },
@@ -28,10 +28,10 @@
    "total": 39.0,
    "tt_home": 21.5,
    "tt_away": 17.25,
-   "temp": 41,
-   "wind": 7,
-   "gust": 23,
-   "pop": 9,
+   "temp": 40,
+   "wind": 6,
+   "gust": 15,
+   "pop": 1,
    "precip": 0.0
   },
   "CIN @ IND": {
@@ -52,7 +52,12 @@
    "spread_home": 3.0,
    "total": 42.5,
    "tt_home": 20.5,
-   "tt_away": 22.5
+   "tt_away": 22.5,
+   "temp": 40,
+   "wind": 5,
+   "gust": 11,
+   "pop": 30,
+   "precip": 0.2
   },
   "ARI @ NO": {
    "spread_home": -6.5,
@@ -63,13 +68,13 @@
   },
   "LAC @ MIA": {
    "spread_home": 4.5,
-   "total": 41.5,
+   "total": 41.75,
    "tt_home": 18.5,
    "tt_away": 23.5,
-   "temp": 79,
+   "temp": 77,
    "wind": 7,
    "gust": 8,
-   "pop": 20,
+   "pop": 27,
    "precip": 0.0
   },
   "CLE @ BAL": {
@@ -79,9 +84,9 @@
    "tt_away": 19.5,
    "temp": 44,
    "wind": 8,
-   "gust": 29,
-   "pop": 21,
-   "precip": 1.4
+   "gust": 19,
+   "pop": 43,
+   "precip": 1.0
   },
   "NE @ NYJ": {
    "spread_home": -2.5,
@@ -89,10 +94,10 @@
    "tt_home": 21.5,
    "tt_away": 19.5,
    "temp": 45,
-   "wind": 3,
-   "gust": 8,
-   "pop": 10,
-   "precip": 1.2
+   "wind": 4,
+   "gust": 16,
+   "pop": 14,
+   "precip": 0.9
   },
   "TB @ ATL": {
    "spread_home": 3.0,
@@ -113,9 +118,9 @@
    "total": 47.0,
    "tt_home": 21.5,
    "tt_away": 24.5,
-   "temp": 44,
-   "wind": 6,
-   "gust": 13,
+   "temp": 43,
+   "wind": 4,
+   "gust": 6,
    "pop": 0,
    "precip": 0.0
   },
@@ -134,14 +139,14 @@
    "dome": true
   },
   "BAL @ CIN": {
-   "spread_home": -6.75,
+   "spread_home": -6.5,
    "total": 50.5,
    "tt_home": 29.5,
    "tt_away": 20.5,
-   "temp": 32,
-   "wind": 4,
-   "gust": 11,
-   "pop": 5,
+   "temp": 35,
+   "wind": 3,
+   "gust": 5,
+   "pop": 11,
    "precip": 0.0
   }
  }
