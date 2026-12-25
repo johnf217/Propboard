@@ -1,8 +1,8 @@
 /* Prop Board offline support.
-   - Shell assets live in a versioned cache (pb-v8); JSON data lives in a separate stable cache (pb-data)
+   - Shell assets live in a versioned cache (pb-v9); JSON data lives in a separate stable cache (pb-data)
      so app upgrades never wipe offline data or touch unrelated origin caches.
    - Optional assets are cached individually so a missing icon/manifest can never block SW installation. */
-const CACHE = "pb-v8";
+const CACHE = "pb-v9";
 const DATA_CACHE = "pb-data";
 const FONTS = "pb-fonts";
 const CORE_SHELL = ["./", "index.html", "nba.html"];

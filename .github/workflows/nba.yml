@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: propboard-git-write
+  group: propboard-${{ github.workflow }}   # one group each: a shared group lets GitHub cancel a waiting run
   cancel-in-progress: false
 
 permissions:
@@ -54,11 +54,5 @@ jobs:
           python -m playwright install --with-deps chromium
           python snapshot_nba_picks.py
       - name: Commit
-        run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add nba/*.json 2>/dev/null || true
-          if ! git diff --staged --quiet; then
-            git commit -m "Update NBA data"
-            for i in 1 2 3; do git pull --rebase && git push && break || sleep 5; done
-          fi
+        if: ${{ !cancelled() }}   # still save stats and injuries when the odds feed is down (the run stays red)
+        run: bash save_data.sh "Update NBA data" nba/*.json

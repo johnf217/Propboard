@@ -1,7 +1,8 @@
 """
 build_nba_context.py  v2 (Prop Board NBA, 2026-12-25)
 Writes nba/context.json: consensus spreads, totals, and implied team totals for upcoming NBA games
-from PropLine (1 API call, uses PROPLINE_API_KEY). Keyed by event id (games[eid]) and matchup
+from PropLine (1 API call, uses PROPLINE_API_KEY). Pregame numbers only: once a game tips off, its last pregame row is kept and
+live in-game lines are ignored. Keyed by event id (games[eid]) and matchup
 label (byLabel["AWAY @ HOME"]). Preserves previous file on API failure.
 """
 import datetime as dt
@@ -20,6 +21,28 @@ TEAMS = {
     "Orlando Magic": "ORL", "Philadelphia 76ers": "PHI", "Phoenix Suns": "PHX", "Portland Trail Blazers": "POR",
     "San Antonio Spurs": "SA", "Sacramento Kings": "SAC", "Toronto Raptors": "TOR", "Utah Jazz": "UTAH", "Washington Wizards": "WSH",
 }
+
+
+def when(s):
+    d = dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    return d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+
+
+def pregame_kept(now):
+    """Rows from the last file for games that tipped off in the past 12 hours, if they were saved before tip-off."""
+    try:
+        old = json.load(open("nba/context.json", encoding="utf-8")).get("games", {})
+    except Exception:
+        return {}
+    keep = {}
+    for eid, r in old.items():
+        try:
+            tip, asof = when(r["tip"]), when(r["asof"])
+        except Exception:
+            continue
+        if asof <= tip <= now < tip + dt.timedelta(hours=12):
+            keep[eid] = r
+    return keep
 
 
 def main():
@@ -46,7 +69,10 @@ def main():
         print("NBA game lines failed (keeping previous file):", e)
         return
     events = res if isinstance(res, list) else (res.get("events") or res.get("data") or [res])
-    by_eid, by_label = {}, {}
+    by_eid, by_label = pregame_kept(now), {}
+    for r in by_eid.values():
+        by_label[r["label"]] = r
+    fresh = 0
     for ev in events:
         if not isinstance(ev, dict):
             continue
@@ -54,6 +80,8 @@ def main():
         home = TEAMS.get(ev.get("home_team"))
         if not away or not home:
             continue
+        if not ev.get("commence_time") or when(ev["commence_time"]) <= now:
+            continue  # started: these are live in-game lines
         sp, tot = [], []
         for bk in ev.get("bookmakers", []):
             if bk.get("key") in SKIP_BOOKS:
@@ -70,7 +98,7 @@ def main():
                         if str(o.get("name", "")).lower() == "over" and o.get("point") is not None:
                             tot.append(float(o["point"]))
         label = f"{away} @ {home}"
-        row = {"label": label, "tip": ev.get("commence_time")}
+        row = {"label": label, "tip": ev.get("commence_time"), "asof": now.isoformat(timespec="seconds")}
         if sp:
             row["spread_home"] = round(stats.median(sp), 1)
         if tot:
@@ -78,15 +106,16 @@ def main():
         if "spread_home" in row and "total" in row:
             row["tt_home"] = round((row["total"] - row["spread_home"]) / 2, 1)
             row["tt_away"] = round((row["total"] + row["spread_home"]) / 2, 1)
-        if len(row) > 2:
+        if len(row) > 3:
+            fresh += 1
             eid = str(ev.get("id") or label)
             by_eid[eid] = row
             # Keep earliest upcoming game for label fallback
             if label not in by_label or (row["tip"] or "") < (by_label[label].get("tip") or ""):
                 by_label[label] = row
 
-    if not by_eid:
-        print("no NBA game lines returned; keeping previous nba/context.json")
+    if not fresh:
+        print("no pregame NBA lines returned; keeping previous nba/context.json")
         return
 
     os.makedirs("nba", exist_ok=True)
@@ -94,7 +123,7 @@ def main():
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump({"updated": now.isoformat(timespec="seconds"), "games": by_eid, "byLabel": by_label}, f, separators=(",", ":"))
     os.replace(tmp, "nba/context.json")
-    print(f"wrote nba/context.json: {len(by_eid)} games with spreads/totals")
+    print(f"wrote nba/context.json: {fresh} upcoming games, {len(by_eid) - fresh} started games kept at their pregame lines")
 
 
 if __name__ == "__main__":

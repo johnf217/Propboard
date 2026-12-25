@@ -63,6 +63,21 @@ def main():
             r["fcl"], r["fcf"] = old["fcl"], old.get("fcf")
         else:
             r["fcl"], r["fcf"] = r.get("cl"), r.get("cf")
+        # The first price we saw for this pick, and the first one while it was a Top play. CLV compares these with
+        # the closing odds. Start over if the pick flips sides.
+        same = bool(old) and old.get("sd") == r["sd"]
+        if same and old.get("fpr") is not None:
+            r["fts"], r["fl"], r["fpr"] = old["fts"], old["fl"], old["fpr"]
+        elif same and old.get("pr") is not None and old.get("ts"):
+            r["fts"], r["fl"], r["fpr"] = old["ts"], old["l"], old["pr"]
+        else:
+            r["fts"], r["fl"], r["fpr"] = r["ts"], r["l"], r["pr"]
+        if same and old.get("tpr") is not None:
+            r["tts"], r["tl"], r["tpr"] = old["tts"], old["tl"], old["tpr"]
+        elif same and old.get("top") and old.get("ts"):
+            r["tts"], r["tl"], r["tpr"] = old["ts"], old["l"], old["pr"]
+        elif r.get("top"):
+            r["tts"], r["tl"], r["tpr"] = r["ts"], r["l"], r["pr"]
         book["picks"][r["k"]] = r
         added += old is None; updated += old is not None
     book["updated"] = now.isoformat(timespec="seconds")

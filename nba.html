@@ -50,6 +50,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border-radius:12px;color:var(--muted);font-size:11px;font-weight:700;position:relative}
 .bnav button[aria-current="page"]{color:var(--text)}
 .bnav button[aria-current="page"] svg{color:var(--over)}
+.bnav .badge[hidden]{display:none}
 .bnav .badge{position:absolute;top:4px;right:calc(50% - 18px);min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:var(--over);color:var(--ink);font-size:10.5px;font-weight:800;display:grid;place-items:center}
 
 /* search & chips */
@@ -294,7 +295,7 @@ table.sp td:first-child{font-weight:700}
 
 <script>
 "use strict";
-const BUILD = "nba-2026.12.25-3";
+const BUILD = "nba-2026.12.25-4";
 const DATA_BASE = "https://raw.githubusercontent.com/johnf217/propboard/main/";
 try{ localStorage.setItem("pb_league", "nba"); }catch{}
 
@@ -732,8 +733,13 @@ function gradePickRow(r){
     }
   }
   // Finalized CLV: ONLY after tip-off and ONLY when closing consensus is at the exact bet line
-  let clvEv = null;
-  if(started && validPrice(r.pr)){
+  // Saved picks: the price when the pick first appeared vs the last odds saved in the 4 hours before tip-off
+  let clvEv = null, clvTop = null;
+  if(r.ts){
+    const close = Date.parse(r.ts), hasClose = started && r.cf!=null && Date.parse(r.tip) - close <= 4*36e5;
+    const clvAt = (pr, l, t) => hasClose && t && validPrice(pr) && r.cl===l && close - Date.parse(t) >= 36e5 ? r.cf*dec(pr) - 1 : null;
+    clvEv = clvAt(r.fpr, r.fl, r.fts); clvTop = r.top ? clvAt(r.tpr, r.tl, r.tts) : null;
+  } else if(started && validPrice(r.pr)){
     const lh = (r.k && LINES?.props?.[r.k]) || (r.pid && LINES?.props?.[`${r.pid}|${r.m}|${(r.tip||"").slice(0,10)}`]) || null;
     if(lh){
       if(lh.cfair != null && lh.cline === r.l){
@@ -745,7 +751,7 @@ function gradePickRow(r){
       clvEv = r.cf * dec(r.pr) - 1;
     }
   }
-  return {...r, res, v, clvEv, units: res==="win" ? dec(r.pr)-1 : res==="loss" ? -1 : 0};
+  return {...r, res, v, clvEv, clvTop, units: res==="win" ? dec(r.pr)-1 : res==="loss" ? -1 : 0};
 }
 function gradeBet(b){
   const gs = b.legs.map(L => gradePickRow({k: L.propKey, pid: L.pid, n: L.n, t: L.t, o: L.o, m: L.m, sd: L.side, l: L.line, pr: L.price, tip: L.tip, cl: L.line}));
@@ -1062,10 +1068,10 @@ function recRow(label, s){
   const h = s.hit, c = h==null ? "m" : h>=.524 ? "g" : h<.476 ? "r" : "y";
   return `<div class="rrow"><span>${label}</span><span class="rbar">${h!=null?`<i class="${c}" style="width:${(h*100).toFixed(1)}%"></i>`:""}</span><span class="rp ${c}">${h==null?"—":Math.round(h*100)+"%"}</span><span class="rwl">${s.w}-${s.l}${s.pu?`-${s.pu}`:""}</span><span class="ru ${s.u>=0?"g":"r"}">${uTxt(s.u)}</span></div>`;
 }
-function clvRow(label, list){
-  const xs = list.filter(r=>r.clvEv!=null && isFinite(r.clvEv));
-  if(!xs.length) return `<div class="rrow"><span>${label}</span><span class="rbar"></span><span class="rp m">—</span><span class="rwl m">0</span><span class="ru m">—</span></div>`;
-  const avg = mean(xs.map(r=>r.clvEv)), beat = xs.filter(r=>r.clvEv>0).length/xs.length, c = avg>=.01?"g":avg<=-.01?"r":"y";
+function clvRow(label, list, f="clvEv"){
+  const xs = list.filter(r=>r[f]!=null && isFinite(r[f]));
+  if(!xs.length) return `<div class="rrow"><span>${label}</span><span class="rbar"></span><span class="rp m">—</span><span class="rwl m">—</span><span class="ru m">0</span></div>`;
+  const avg = mean(xs.map(r=>r[f])), beat = xs.filter(r=>r[f]>0).length/xs.length, c = avg>=.01?"g":avg<=-.01?"r":"y";
   return `<div class="rrow"><span>${label}</span><span class="rbar"><i class="${c}" style="width:${clamp(50+avg*500,4,100).toFixed(1)}%"></i><b style="left:50%"></b></span><span class="rp ${c}">${avg>=0?"+":"−"}${Math.abs(avg*100).toFixed(1)}%</span><span class="rwl">${Math.round(beat*100)}%</span><span class="ru m">${xs.length}</span></div>`;
 }
 function renderRecord(){
@@ -1089,8 +1095,8 @@ function renderRecord(){
   }
   const all = Object.values(PICKS?.picks || {}).map(gradePickRow);
   const base = S.recScope==="all" ? all : all.filter(r=>r.top);
-  const S1 = summ(base), clvs = base.filter(r=>r.clvEv!=null);
-  const avgClv = clvs.length ? mean(clvs.map(r=>r.clvEv)) : null;
+  const clvF = S.recScope==="all" ? "clvEv" : "clvTop", S1 = summ(base), clvs = base.filter(r=>r[clvF]!=null);
+  const avgClv = clvs.length ? mean(clvs.map(r=>r[clvF])) : null;
   const mks = [...new Set(base.map(r=>r.m))].filter(m=>SK[m]);
   const pend = base.filter(r=>r.res==="pending");
   $("app").innerHTML = header(`NBA Record · Market-only mode`, false) + seg +
@@ -1103,10 +1109,10 @@ function renderRecord(){
             <div><small>Units</small><b class="${S1.u>=0?"g":"r"}">${uTxt(S1.u)}</b></div>
             <div><small>CLV</small><b class="${avgClv==null?"m":avgClv>=0?"g":"r"}">${avgClv!=null?(avgClv>=0?"+":"−")+Math.abs(avgClv*100).toFixed(1)+"%":"—"}</b></div></div>` : `<p class="note">Waiting on completed box scores for ${pend.length} pending picks.</p>`}
           <p class="note">NBA runs in <b>Market-only mode</b> until 200+ graded picks confirm positive CLV. Paper-track first.</p></div>
-        <div class="card"><b>Closing line value (CLV)</b><p class="note" style="margin-top:4px">Expected value vs finalized closing odds at tip-off (exact line only; pending games excluded). Tick = 0%.</p>
+        <div class="card"><b>Closing line value (CLV)</b><p class="note" style="margin-top:4px">The price when a pick first showed up vs the last odds saved within 4 hours of tip-off (same line only). Above 0% means our picks beat the closing price.</p>
           <div class="rrow rhead"><span>Group</span><span></span><span class="rp">CLV</span><span class="rwl">Beat</span><span class="ru">N</span></div>
-          ${clvRow("Top plays", all.filter(r=>r.top))}${clvRow("All picks", all)}
-          ${mks.map(m=>clvRow(SK[m].ab, base.filter(r=>r.m===m))).join("")}</div>
+          ${clvRow("Top plays", all.filter(r=>r.top), "clvTop")}${clvRow("All picks", all)}
+          ${mks.map(m=>clvRow(SK[m].ab, base.filter(r=>r.m===m), clvF)).join("")}</div>
         <div class="card"><b>By market (${S.recScope==="all"?"all":"top"})</b>
           <div class="rrow rhead"><span>Stat</span><span></span><span class="rp">Hit</span><span class="rwl">W-L</span><span class="ru">Units</span></div>
           ${mks.map(m=>recRow(SK[m].ab, summ(base.filter(r=>r.m===m)))).join("")}</div>`);

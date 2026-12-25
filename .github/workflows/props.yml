@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: propboard-git-write
+  group: propboard-${{ github.workflow }}   # one group each: a shared group lets GitHub cancel a waiting run
   cancel-in-progress: false
 
 permissions:
@@ -38,12 +38,5 @@ jobs:
         env:
           PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
           MIN_AGE_HOURS: ${{ (github.event.schedule == '53 15 * * *' || github.event.schedule == '11 0 * * *') && '3' || '0' }}
-      - run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add props.json
-          git add alts.json 2>/dev/null || true
-          if ! git diff --staged --quiet; then
-            git commit -m "Update prop lines"
-            for i in 1 2 3; do git pull --rebase && git push && break || sleep 5; done
-          fi
+      - name: Save
+        run: bash save_data.sh "Update prop lines" props.json alts.json

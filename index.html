@@ -2027,8 +2027,11 @@ function gradePicks(){
       else if(now - Date.parse(r.kick) > 9*864e5) res = "void";
     }
     const locked = r.kick && Date.parse(r.kick) <= now;
-    const clvEv = (locked && r.cf!=null && validPrice(r.pr) && r.cl===r.l) ? r.cf*dec(r.pr) - 1 : null;
-    return {...r, res, v, clvEv, units: res==="win" ? dec(r.pr)-1 : res==="loss" ? -1 : 0};
+    // CLV: the price when the pick first appeared vs the last odds saved in the 4 hours before kickoff, same line only
+    const close = Date.parse(r.ts), hasClose = locked && r.cf!=null && Date.parse(r.kick) - close <= 4*36e5;
+    const clvAt = (pr, l, t) => hasClose && t && validPrice(pr) && r.cl===l && close - Date.parse(t) >= 36e5 ? r.cf*dec(pr) - 1 : null;
+    const clvEv = clvAt(r.fpr, r.fl, r.fts), clvTop = r.top ? clvAt(r.tpr, r.tl, r.tts) : null;
+    return {...r, res, v, clvEv, clvTop, units: res==="win" ? dec(r.pr)-1 : res==="loss" ? -1 : 0};
   });
 }
 function summ(list){
@@ -2059,10 +2062,10 @@ function clvRow(label, list){
   return `<div class="rrow"><span class="rl">${label}</span><span class="rbar"><i class="${c}" style="width:${(f*100).toFixed(1)}%"></i><b style="left:50%"></b></span>
     <span class="rp ${c}">${Math.round(f*100)}%</span><span class="rwl">${up}-${dn}</span><span class="ru"></span></div>`;
 }
-function clvEvRow(label, list){
-  const xs = list.filter(r=>r.clvEv!=null && isFinite(r.clvEv));
+function clvEvRow(label, list, f="clvEv"){
+  const xs = list.filter(r=>r[f]!=null && isFinite(r[f]));
   if(!xs.length) return `<div class="rrow"><span class="rl">${label}</span><span class="rbar"></span><span class="rp m">—</span><span class="rwl m">0</span><span class="ru m">—</span></div>`;
-  const avg = mean(xs.map(r=>r.clvEv)), beat = xs.filter(r=>r.clvEv > 0).length / xs.length;
+  const avg = mean(xs.map(r=>r[f])), beat = xs.filter(r=>r[f] > 0).length / xs.length;
   const c = avg >= .01 ? "g" : avg <= -.01 ? "r" : "y";
   const w = clamp(50 + avg*500, 4, 100);
   return `<div class="rrow"><span class="rl">${label}</span><span class="rbar"><i class="${c}" style="width:${w.toFixed(1)}%"></i><b style="left:50%"></b></span>
@@ -2073,9 +2076,9 @@ function clvCard(list){
   if(!locked.some(r=>r.fcl!=null || r.clvEv!=null)) return "";
   const mks = [...new Set(locked.map(r=>r.m))].filter(m=>MARKETS[m] && locked.filter(r=>r.m===m && r.clvEv!=null).length >= 5);
   return `<div class="card rcard"><h3>Closing line value (CLV)</h3>
-    <p class="rnote">Expected value vs the clean closing consensus before kickoff. Beating the closing price is the strongest proof of a real edge, well before win-loss noise settles. Tick marks 0%.</p>
+    <p class="rnote">The price when a pick first showed up vs the last odds saved within 4 hours of kickoff. Above 0% means our picks beat the closing price. If the line itself moved, the pick counts under Line moved instead.</p>
     ${recHead("Group", "Avg CLV", "Beat %", "Picks")}
-    ${clvEvRow("Top plays", locked.filter(r=>r.top))}
+    ${clvEvRow("Top plays", locked.filter(r=>r.top), "clvTop")}
     ${clvEvRow("All picks", locked)}
     ${mks.length ? `<div class="rrow rhead" style="padding-top:12px"><span>By market</span><span></span><span>CLV</span><span>Beat %</span><span>Picks</span></div>${mks.map(m=>clvEvRow(MARKETS[m].ab || MARKETS[m].label, locked.filter(r=>r.m===m))).join("")}` : ""}
     <div class="rrow rhead" style="padding-top:12px"><span>Line moved</span><span></span><span>Our way</span><span>For-vs</span><span></span></div>
@@ -2164,8 +2167,8 @@ function renderRecord(){
   const verMode = hasV3 ? (REC.ver === "all" ? "all" : "v3") : "all";
   const all = verMode === "v3" ? v3Picks : allRaw;
   const top = all.filter(r=>r.top), base = REC.scope==="all" ? all : top, S1 = summ(base);
-  const clvList = base.filter(r=>r.clvEv!=null && isFinite(r.clvEv));
-  const avgClv = clvList.length ? mean(clvList.map(r=>r.clvEv)) : null;
+  const clvF = REC.scope==="all" ? "clvEv" : "clvTop", clvList = base.filter(r=>r[clvF]!=null && isFinite(r[clvF]));
+  const avgClv = clvList.length ? mean(clvList.map(r=>r[clvF])) : null;
   const pendAll = all.filter(r=>r.res==="pending").length;
   $("recordSub").textContent = `${summ(all).n} graded · ${pendAll} pending`;
   const buckets = [["80+", r=>r.sc>=80], ["70–79", r=>r.sc>=70 && r.sc<80], ["60–69", r=>r.sc>=60 && r.sc<70], ["Under 60", r=>r.sc<60]];
@@ -2523,7 +2526,7 @@ async function sharePlay(){
 }
 $("shareBtn").onclick = sharePlay;
 /* ---------- home-screen app: offline support, pull to refresh, update notice ---------- */
-const BUILD = "2026.11.01-2";
+const BUILD = "2026.12.25-4";
 let SAVED_DATA = false, NEW_HTML = null, hiddenAt = 0, lastCheck = 0;
 if("serviceWorker" in navigator && (location.protocol==="https:" || ["localhost","127.0.0.1"].includes(location.hostname))){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
@@ -2538,7 +2541,7 @@ async function checkUpdate(){
     const txt = await r.text(), m = txt.match(/const BUILD = "([^"]+)"/);
     if(m && m[1] !== BUILD){ NEW_HTML = txt;
       notice("Update available. Tap to refresh.", async () => {
-        try{ if("caches" in window) await (await caches.open("pb-v1")).put("index.html", new Response(NEW_HTML, {headers:{"Content-Type":"text/html; charset=utf-8"}})); }catch(e){}
+        try{ if("caches" in window) for(const k of (await caches.keys()).filter(k=>k.startsWith("pb-v"))) await (await caches.open(k)).put("index.html", new Response(NEW_HTML, {headers:{"Content-Type":"text/html; charset=utf-8"}})); }catch(e){}
         location.reload(); }); }
   }catch(e){}
 }

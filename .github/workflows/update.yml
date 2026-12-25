@@ -16,11 +16,5 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install pandas nflreadpy pyarrow
       - run: python build_logs.py
-      - run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add player_logs.json
-          git add player_extras.json || true
-          git commit -m "Update player logs" || echo "No changes"
-          git pull --rebase
-          git push
+      - name: Save
+        run: bash save_data.sh "Update player logs" player_logs.json player_extras.json

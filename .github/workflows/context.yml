@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: propboard-git-write
+  group: propboard-${{ github.workflow }}   # one group each: a shared group lets GitHub cancel a waiting run
   cancel-in-progress: false
 
 permissions:
@@ -61,11 +61,4 @@ jobs:
           python snapshot_picks.py
       - name: Commit
         if: steps.chk.outputs.go == 'true'
-        run: |
-          git config user.name "github-actions"
-          git config user.email "actions@users.noreply.github.com"
-          git add context.json injuries.json picks.json lines.json sims.json sims_box.json sim_lines.json game_lines.json 2>/dev/null || true
-          if ! git diff --staged --quiet; then
-            git commit -m "Update context, injuries, sims and picks"
-            for i in 1 2 3; do git pull --rebase && git push && break || sleep 5; done
-          fi
+        run: bash save_data.sh "Update context, injuries, sims and picks" context.json injuries.json picks.json lines.json sims.json sims_box.json sim_lines.json game_lines.json
