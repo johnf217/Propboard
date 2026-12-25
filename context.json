@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25T19:31:12+00:00",
+ "updated": "2026-12-25T19:43:13+00:00",
  "games": {
   "BUF @ DEN": {
    "spread_home": 3.0,
@@ -51,7 +51,7 @@
   "ARI @ NO": {
    "spread_home": -6.5,
    "total": 44.5,
-   "tt_home": 26.5,
+   "tt_home": 25.5,
    "tt_away": 19.5,
    "dome": true
   },
