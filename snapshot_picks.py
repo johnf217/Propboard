@@ -2,7 +2,7 @@
 
 Runs the real app (index.html) in a headless browser so the saved scores are exactly what the board shows.
 A pick is updated on every run until its game kicks off, then it's locked."""
-import functools, http.server, json, threading
+import functools, http.server, json, os, threading
 from datetime import datetime, timezone
 from playwright.sync_api import sync_playwright
 
@@ -45,8 +45,12 @@ def main():
     finally:
         srv.shutdown()
 
-    try: book = json.load(open("picks.json"))
-    except Exception: book = {"picks": {}}
+    try:
+        book = json.load(open("picks.json", encoding="utf-8"))
+        if not isinstance(book, dict) or not isinstance(book.get("picks"), dict):
+            raise ValueError("picks.json has invalid structure")
+    except FileNotFoundError:
+        book = {"picks": {}}
     now = datetime.now(timezone.utc)
     added = updated = 0
     for r in rows:
@@ -62,7 +66,10 @@ def main():
         book["picks"][r["k"]] = r
         added += old is None; updated += old is not None
     book["updated"] = now.isoformat(timespec="seconds")
-    json.dump(book, open("picks.json", "w"), separators=(",", ":"))
+    tmp = "picks.json.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(book, f, separators=(",", ":"))
+    os.replace(tmp, "picks.json")
     print(f"picks.json: {added} new, {updated} refreshed, {len(book['picks'])} total")
 
 if __name__ == "__main__":

@@ -21,7 +21,7 @@ def implied(a):
 
 
 def valid_price(a):
-    return isinstance(a, (int, float)) and a != 0 and -1500 <= a <= 2500
+    return isinstance(a, (int, float)) and not isinstance(a, bool) and abs(a) >= 100 and -1500 <= a <= 2500
 
 
 def clean_book(b):
@@ -43,8 +43,12 @@ def clean_book(b):
 
 
 def med(xs):
-    xs = [x for x in xs if valid_price(x)]
-    return round(statistics.median(xs)) if xs else None
+    """Median American odds computed in implied-probability space (avoids -105/+105 -> 0 bug)."""
+    ps = [implied(x) for x in xs if valid_price(x)]
+    if not ps:
+        return None
+    p = max(0.01, min(0.99, statistics.median(ps)))
+    return round(100 * (1 - p) / p) if p <= 0.5 else round(-100 * p / (1 - p))
 
 
 def main():

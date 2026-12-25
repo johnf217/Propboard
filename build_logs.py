@@ -81,7 +81,7 @@ def main():
     seasons = [int(a) for a in sys.argv[1:]] or [this_year - 1, this_year]
     df = load(seasons)
 
-    df = df[col(df, "season_type").fillna("REG").eq("REG")]
+    df = df[col(df, "season_type").fillna("REG").isin(["REG", "POST"])]
     df = df[col(df, "position").isin(POSITIONS)]
 
     out = pd.DataFrame({

@@ -2026,7 +2026,8 @@ function gradePicks(){
       if(g){ v = mk.get(g); const x = result(v, r.l); res = x==="p" ? "push" : (x==="o")===(r.sd==="over") ? "win" : "loss"; }
       else if(now - Date.parse(r.kick) > 9*864e5) res = "void";
     }
-    const clvEv = (r.cf!=null && r.pr!=null && r.cl===r.l) ? r.cf*dec(r.pr) - 1 : null;
+    const locked = r.kick && Date.parse(r.kick) <= now;
+    const clvEv = (locked && r.cf!=null && validPrice(r.pr) && r.cl===r.l) ? r.cf*dec(r.pr) - 1 : null;
     return {...r, res, v, clvEv, units: res==="win" ? dec(r.pr)-1 : res==="loss" ? -1 : 0};
   });
 }
@@ -2724,7 +2725,7 @@ function slipCorrHTML(sc, d){
 }
 /* ---------- +EV board: book prices vs a sharp-weighted, no-vig fair line ---------- */
 const PICKEM_RE = /prizepicks|underdog|sleeper|dabble|\bbetr\b|parlayplay|pick\s*6/i;
-const validPrice = a => typeof a === "number" && isFinite(a) && a !== 0 && a >= -1500 && a <= 2500;
+const validPrice = a => typeof a === "number" && isFinite(a) && Math.abs(a) >= 100 && a >= -1500 && a <= 2500;
 const holdOf = (o, u) => 1 - 1/(impl(o) + impl(u));
 // Reject dead/placeholder exchange quotes (e.g. -25000/-25000 or extreme vig) that otherwise masquerade as 50/50
 const validTwoSided = (o, u) => validPrice(o) && validPrice(u) && holdOf(o, u) >= -0.03 && holdOf(o, u) <= 0.12;
@@ -3502,9 +3503,9 @@ function chanceAt(prop, l){
 // best price per line and side at YOUR books: alt ladders from alts.json plus every book's main line
 function altRungs(prop){
   const map = new Map(), d = ALTS?.props?.[prop.key];
-  const add = (l, side, price, title) => { if(price==null || !MY_BOOKS.has(title)) return;
+  const add = (l, side, price, title) => { if(!validPrice(price) || !MY_BOOKS.has(title)) return;
     const r = map.get(l) || {line:l}; if(!r[side] || dec(price) > dec(r[side].price)) r[side] = {price, title}; map.set(l, r); };
-  (d||[]).forEach(([bi, l, o, u])=>{ const t = ALTS.books[bi]; add(l, "over", o, t); add(l, "under", u, t); });
+  (d||[]).forEach(([bi, l, o, u])=>{ const t = ALTS.books[bi]; if(o!=null && u!=null && !validTwoSided(o, u)) return; add(l, "over", o, t); add(l, "under", u, t); });
   (prop.books||[]).forEach(b=>{ add(b.line, "over", b.over, b.title); add(b.line, "under", b.under, b.title); });
   return {rungs: [...map.values()].sort((a,b)=>a.line-b.line), hasAlts: !!d && d.some(r=>MY_BOOKS.has(ALTS.books[r[0]]) && r[1]!==prop.line)};
 }

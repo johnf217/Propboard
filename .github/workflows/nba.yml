@@ -1,17 +1,26 @@
 name: Update NBA
 on:
   schedule:
-    # Times are UTC (Eastern +4 now, +5 after Nov 1). Odd minutes on purpose: GitHub delays on-the-hour runs.
-    - cron: "17 14 * * *"   # 10:17 AM Eastern: last night's box scores, injuries, first lines
-    - cron: "43 17 * * *"   # 1:43 PM Eastern: after teams' game-day injury updates
-    - cron: "47 21 * * *"   # 5:47 PM Eastern: evening news
-    - cron: "53 22 * * *"   # 6:53 PM Eastern: last look before 7 PM tips
-    # backups: only act if the run before them never finished (GitHub sometimes skips scheduled runs)
+    # Times are UTC. Odd minutes avoid GitHub's on-the-hour queue delays.
+    # Covers BOTH EDT (before Nov 1) and EST (after Nov 1) including West Coast tips.
+    - cron: "17 14 * * *"   # 9:17 AM EST / 10:17 AM EDT: last night's box scores, injuries, first lines
+    - cron: "43 17 * * *"   # 12:43 PM EST / 1:43 PM EDT: midday shootaround injury updates
+    - cron: "47 21 * * *"   # 4:47 PM EST / 5:47 PM EDT: 5 PM injury report
+    - cron: "41 22 * * *"   # 5:41 PM EST / 6:41 PM EDT: pre-7 PM EDT tip-off inactives
+    - cron: "41 23 * * *"   # 6:41 PM EST / 7:41 PM EDT: pre-7 PM EST tip-off inactives
+    - cron: "19 2 * * *"    # 9:19 PM EST / 10:19 PM EDT: West Coast late-slate inactives
+    # Backups: only fetch lines if previous run was skipped or delayed (>3 hours old)
     - cron: "29 16 * * *"
-    - cron: "19 23 * * *"
+    - cron: "23 0 * * *"
   workflow_dispatch:
+
+concurrency:
+  group: propboard-git-write
+  cancel-in-progress: false
+
 permissions:
   contents: write
+
 jobs:
   nba:
     runs-on: ubuntu-latest
@@ -21,21 +30,35 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install pandas propline
       - name: Box scores and schedule
-        if: github.event.schedule != '29 16 * * *' && github.event.schedule != '19 23 * * *'
+        if: github.event.schedule != '29 16 * * *' && github.event.schedule != '23 0 * * *'
         continue-on-error: true
         run: python build_nba.py
       - name: Injuries
         continue-on-error: true
         run: python build_nba_injuries.py
-      - name: Prop lines (saved for later; the app doesn't show them yet)
+      - name: Game spreads and totals
         continue-on-error: true
         env:
           PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
-          MIN_AGE_HOURS: ${{ (github.event.schedule == '29 16 * * *' || github.event.schedule == '19 23 * * *') && '2' || '0' }}
+          MIN_AGE_HOURS: ${{ (github.event.schedule == '29 16 * * *' || github.event.schedule == '23 0 * * *') && '3' || '0' }}
+        run: python build_nba_context.py
+      - name: Prop lines and per-book history
+        env:
+          PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
+          MIN_AGE_HOURS: ${{ (github.event.schedule == '29 16 * * *' || github.event.schedule == '23 0 * * *') && '3' || '0' }}
         run: python build_nba_props.py
+      - name: Save pre-tip NBA picks for Record and CLV tracking
+        continue-on-error: true
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python snapshot_nba_picks.py
       - name: Commit
         run: |
           git config user.name "github-actions"
-          git config user.email "actions@users.noreply.github.com"
-          git add nba/*.json || true
-          git diff --staged --quiet || (git commit -m "Update NBA data" && git pull --rebase && git push)
+          git config user.email "github-actions@users.noreply.github.com"
+          git add nba/*.json 2>/dev/null || true
+          if ! git diff --staged --quiet; then
+            git commit -m "Update NBA data"
+            for i in 1 2 3; do git pull --rebase && git push && break || sleep 5; done
+          fi

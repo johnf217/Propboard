@@ -6,21 +6,30 @@ on:
     types: [completed]
   workflow_dispatch:
 
+concurrency:
+  group: propboard-git-write
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
 jobs:
   context:
     runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     steps:
       - uses: actions/checkout@v4
       - id: chk
         name: Skip if the lines weren't refreshed
         run: |
-          if [ "${{ github.event_name }}" = "workflow_run" ] && [ "${{ github.event.workflow_run.conclusion }}" = "success" ]; then
-            python3 -c "import json,datetime as d; u=d.datetime.fromisoformat(json.load(open('props.json'))['updated']); import sys; sys.exit(0 if (d.datetime.now(d.timezone.utc)-u).total_seconds()<5400 else 1)" \
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo go=true >> $GITHUB_OUTPUT
+          elif [ "${{ github.event.workflow_run.conclusion }}" = "success" ]; then
+            python3 -c "import json,datetime as d,sys; u=d.datetime.fromisoformat(json.load(open('props.json'))['updated'].replace('Z','+00:00')); sys.exit(0 if (d.datetime.now(d.timezone.utc)-u).total_seconds()<5400 else 1)" \
               && echo go=true >> $GITHUB_OUTPUT || echo go=false >> $GITHUB_OUTPUT
-          else echo go=true >> $GITHUB_OUTPUT; fi
+          else
+            echo go=false >> $GITHUB_OUTPUT
+          fi
       - uses: actions/setup-python@v5
         if: steps.chk.outputs.go == 'true'
         with:
@@ -37,7 +46,6 @@ jobs:
         continue-on-error: true
       - run: python build_lines.py
         if: steps.chk.outputs.go == 'true'
-        continue-on-error: true
       - name: Simulate games
         if: steps.chk.outputs.go == 'true'
         continue-on-error: true
@@ -56,12 +64,8 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add context.json || true
-          git add injuries.json || true
-          git add picks.json || true
-          git add lines.json || true
-          git add sims.json || true
-          git add sims_box.json || true
-          git add sim_lines.json || true
-          git add game_lines.json || true
-          git diff --staged --quiet || (git commit -m "Update context, injuries, sims and picks" && git pull --rebase && git push)
+          git add context.json injuries.json picks.json lines.json sims.json sims_box.json sim_lines.json game_lines.json 2>/dev/null || true
+          if ! git diff --staged --quiet; then
+            git commit -m "Update context, injuries, sims and picks"
+            for i in 1 2 3; do git pull --rebase && git push && break || sleep 5; done
+          fi

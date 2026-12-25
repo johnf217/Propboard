@@ -52,7 +52,7 @@ def profit(a):  # profit per 1 unit staked
 
 
 def valid_price(a):
-    return a is not None and a != 0 and -1500 <= a <= 2500
+    return isinstance(a, (int, float)) and not isinstance(a, bool) and abs(a) >= 100 and -1500 <= a <= 2500
 
 
 def market_hold(o, u):
@@ -93,10 +93,11 @@ def book_weight(title):
 
 
 def when(s):
-    return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    d = dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+    return d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
 
 
-def absorb(raw, odds, label, kick, markets, alt=False):
+def absorb(raw, odds, label, kick, markets, eid="", alt=False):
     """adds one game's odds to raw; returns how many alternate-line prices it saw"""
     n_alt = 0
     for bk in odds.get("bookmakers", []):
@@ -108,6 +109,7 @@ def absorb(raw, odds, label, kick, markets, alt=False):
             if not mk or m.get("period"):
                 continue
             is_alt = alt or m.get("line_type") == "alternate"
+            grouped = {}
             for o in m.get("outcomes", []):
                 if o.get("dfs_odds_type") not in (None, "standard"):
                     continue
@@ -117,8 +119,6 @@ def absorb(raw, odds, label, kick, markets, alt=False):
                 price, point = o.get("price"), o.get("point")
                 side = (o.get("name") or "").lower()
                 desc = o.get("description") or ""
-                if price is None:
-                    continue
                 if mk == "atd":
                     point = 0.5
                     if not desc:
@@ -126,19 +126,35 @@ def absorb(raw, odds, label, kick, markets, alt=False):
                     side = "under" if side in ("no", "under") else "over"
                 elif side not in ("over", "under") or point is None:
                     continue
+                grouped.setdefault((desc, float(point)), {})[side] = price
+
+            for (desc, pt), sides in grouped.items():
+                has_o, has_u = "over" in sides, "under" in sides
+                po, pu = sides.get("over"), sides.get("under")
+                if has_o and has_u:
+                    if not valid_two_sided(po, pu):
+                        continue
+                else:
+                    if has_o and not valid_price(po):
+                        continue
+                    if has_u and not valid_price(pu):
+                        continue
                 team = re.search(r"\(([A-Z]{2,3})\)", desc)
-                r = raw.setdefault((norm(desc), mk), {
+                r = raw.setdefault((norm(desc), mk, eid), {
+                    "eid": eid,
                     "name": re.sub(r"\s*\(.*?\)", "", desc).strip(),
                     "team": team.group(1) if team else None,
                     "game": label, "kick": kick, "books": {}})
-                b = r["books"].setdefault(bk["key"], {"title": bk.get("title", bk["key"]), "lines": {}, "alt": set()})
-                if alt and side in b["lines"].get(float(point), {}):
-                    continue                              # the main market's price for this line wins
-                existed = float(point) in b["lines"]
-                b["lines"].setdefault(float(point), {})[side] = int(price)
+                b = r["books"].setdefault(bk["key"], {"title": title, "lines": {}, "alt": set()})
+                existed = pt in b["lines"]
+                if has_o and not (alt and "over" in b["lines"].get(pt, {})):
+                    b["lines"].setdefault(pt, {})["over"] = int(po)
+                if has_u and not (alt and "under" in b["lines"].get(pt, {})):
+                    b["lines"].setdefault(pt, {})["under"] = int(pu)
                 if is_alt:
                     n_alt += 1
-                    if not existed or float(point) in b["alt"]: b["alt"].add(float(point))   # never re-tag a main line
+                    if not existed or pt in b["alt"]:
+                        b["alt"].add(pt)
     return n_alt
 
 
@@ -168,32 +184,38 @@ def main():
     events = [e for e in client.get_events(SPORT)
               if now < when(e["commence_time"]) < now + dt.timedelta(days=7)]
     games, raw = [], {}
-    alt_call, alt_seen = None, 0      # None = not tried yet; True = the separate alternates call works; False = it doesn't
+    alt_supported, alt_seen = True, 0
+    succeeded_g, failed_g = set(), set()
 
     for e in events:
         away = TEAMS.get(e["away_team"], e["away_team"])
         home = TEAMS.get(e["home_team"], e["home_team"])
         label = f"{away} @ {home}"
-        games.append({"id": e["id"], "label": label, "kick": e["commence_time"]})
+        eid = str(e["id"])
+        games.append({"id": eid, "label": label, "kick": e["commence_time"]})
         try:
-            odds = client.get_odds(SPORT, event_id=e["id"], markets=list(MARKETS))
+            odds = client.get_odds(SPORT, event_id=eid, markets=list(MARKETS))
         except Exception as err:
             print(f"skipped {label}: {err}")
+            failed_g.add(label)
             continue
-        n_alt = absorb(raw, odds, label, e["commence_time"], MARKETS)
-        # no alternates in the regular call: ask for the alternate markets on their own (one extra request a game)
-        if not n_alt and alt_call is not False:
+        succeeded_g.add(label)
+        n_alt = absorb(raw, odds, label, e["commence_time"], MARKETS, eid=eid)
+        if not n_alt and alt_supported:
             try:
-                n2 = absorb(raw, client.get_odds(SPORT, event_id=e["id"], markets=list(ALT_MARKETS)), label, e["commence_time"], ALT_MARKETS, alt=True)
-                alt_call = alt_call or n2 > 0
-                if alt_call is None and not n2: alt_call = False          # feed has no separate alternate markets: stop asking
+                absorb(raw, client.get_odds(SPORT, event_id=eid, markets=list(ALT_MARKETS)), label, e["commence_time"], ALT_MARKETS, eid=eid, alt=True)
             except Exception as err:
-                print(f"alternate lines not available ({err})"); alt_call = False
+                print(f"alternate lines not available ({err})")
+                alt_supported = False
         alt_seen += n_alt
+
+    if events and not succeeded_g:
+        print(f"ERROR: all {len(events)} NFL odds calls failed; preserving existing props.json")
+        raise SystemExit(1)
 
     props = []
     dropped_bad = 0
-    for (nn, mk), r in raw.items():
+    for (nn, mk, _eid), r in raw.items():
         books = []
         for key, b in r["books"].items():
             # a book can list alternate lines; keep its main one (closest to a coin flip), preferring clean two-sided quotes
@@ -288,28 +310,43 @@ def main():
     if dropped_bad:
         print(f"dropped {dropped_bad} placeholder/extreme-hold book quotes")
 
-    with open("props.json", "w") as f:
+    if failed_g:
+        try:
+            prev = json.load(open("props.json", encoding="utf-8"))
+            kept = [p for p in prev.get("props", []) if p.get("game") in failed_g and when(p["kick"]) > now]
+            if kept:
+                props.extend(kept)
+                print(f"preserved {len(kept)} prior props for {len(failed_g)} failed game(s)")
+        except Exception:
+            pass
+
+    tmp_p = "props.json.tmp"
+    with open(tmp_p, "w", encoding="utf-8") as f:
         json.dump({"updated": now.isoformat(), "games": games, "props": props}, f, separators=(",", ":"))
-    # alt ladders: every line each big US book offers, for the app's alt-line ladder (loaded only on demand)
+    os.replace(tmp_p, "props.json")
+    # alt ladders: every clean line each big US book offers, for the app's alt-line ladder
     titles, ladders, multi = sorted(ALT_BOOKS), {}, 0
     ti = {t: i for i, t in enumerate(titles)}
-    keymap = {(norm(p["name"]), p["market"]): (p["pid"] or p["name"]) + "|" + p["market"] for p in props}
-    for (nn, mk), r in raw.items():
-        if mk == "atd" or (nn, mk) not in keymap: continue
+    keymap = {(norm(p["name"]), p["market"], p.get("game")): (p["pid"] or p["name"]) + "|" + p["market"] for p in props}
+    for (nn, mk, _eid), r in raw.items():
+        if mk == "atd" or (nn, mk, r["game"]) not in keymap: continue
         rows = []
         for b in r["books"].values():
             if b["title"] not in ti: continue
             for pt, sides in sorted(b["lines"].items()):
                 o, u = sides.get("over"), sides.get("under")
-                ok = lambda a: a is not None and -1500 <= a <= 2500
-                if ok(o) or ok(u):
-                    rows.append([ti[b["title"]], pt, o if ok(o) else None, u if ok(u) else None])
+                if o is not None and u is not None and not valid_two_sided(o, u):
+                    continue
+                if valid_price(o) or valid_price(u):
+                    rows.append([ti[b["title"]], pt, o if valid_price(o) else None, u if valid_price(u) else None])
             if len(b["lines"]) > 1: multi += 1
-        if rows: ladders[keymap[(nn, mk)]] = rows
-    with open("alts.json", "w") as f:
+        if rows: ladders[keymap[(nn, mk, r["game"])]] = rows
+    tmp_a = "alts.json.tmp"
+    with open(tmp_a, "w", encoding="utf-8") as f:
         json.dump({"updated": now.isoformat(), "books": titles, "props": ladders}, f, separators=(",", ":"))
+    os.replace(tmp_a, "alts.json")
     print(f"wrote alts.json: {len(ladders)} props; {multi} book ladders with more than one line; "
-          f"{alt_seen} alternate prices tagged in the regular call; separate alternates call: {alt_call}")
+          f"{alt_seen} alternate prices tagged in the regular call; separate alternates supported: {alt_supported}")
 
     q = client.last_quota
     print(f"wrote props.json: {len(props)} props from {len(games)} games"
