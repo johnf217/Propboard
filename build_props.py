@@ -16,8 +16,13 @@ MARKETS = {
     "player_receptions": "rec",
     "player_anytime_td": "atd",
 }
+# alternate-line markets, asked for separately when the regular call returns main lines only
+ALT_MARKETS = {f"{k}_alternate": v for k, v in MARKETS.items() if v != "atd"}
+# books whose alt ladders are saved to alts.json (the big US sportsbooks the app shows)
+ALT_BOOKS = {"FanDuel", "DraftKings", "BetMGM", "Caesars", "Fanatics", "BetRivers", "ESPN BET", "theScore Bet", "Hard Rock Bet", "bet365"}
 # DFS pick'em apps use fake even-money prices, so they'd skew the math
-SKIP_BOOKS = {"prizepicks", "sleeper", "dabble"}
+SKIP_BOOKS = {"prizepicks", "sleeper", "dabble", "underdog", "parlayplay", "betr", "draftkings_pick6"}
+SKIP_TITLE_RE = re.compile(r"prizepicks|underdog|sleeper|dabble|\bbetr\b|parlayplay|pick\s*6", re.I)
 
 TEAMS = {
     "Arizona Cardinals": "ARI", "Atlanta Falcons": "ATL", "Baltimore Ravens": "BAL", "Buffalo Bills": "BUF",
@@ -46,8 +51,95 @@ def profit(a):  # profit per 1 unit staked
     return a / 100 if a > 0 else 100 / -a
 
 
+def valid_price(a):
+    return a is not None and a != 0 and -1500 <= a <= 2500
+
+
+def market_hold(o, u):
+    return 1.0 - 1.0 / (implied(o) + implied(u))
+
+
+def valid_two_sided(o, u):
+    """Reject placeholder/dead orderbook quotes (e.g. ProphetX -25000/-25000 or extreme vig)."""
+    if not (valid_price(o) and valid_price(u)):
+        return False
+    return -0.03 <= market_hold(o, u) <= 0.12
+
+
+def power_devig(o, u):
+    """Power-method no-vig probability for the over (corrects favorite-longshot bias)."""
+    a, b = implied(o), implied(u)
+    if a + b <= 1.0:
+        return a / (a + b)
+    lo, hi = 1.0, 8.0
+    for _ in range(36):
+        k = (lo + hi) / 2.0
+        if (a ** k + b ** k) > 1.0:
+            lo = k
+        else:
+            hi = k
+    return a ** ((lo + hi) / 2.0)
+
+
+def book_weight(title):
+    s = (title or "").lower()
+    if re.search(r"pinnacle|circa", s):
+        return 3.0
+    if re.search(r"fanduel|caesars|william hill|draftkings|novig|polymarket|kalshi", s):
+        return 2.0
+    if "prophet" in s:
+        return 1.5
+    return 1.0
+
+
 def when(s):
     return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def absorb(raw, odds, label, kick, markets, alt=False):
+    """adds one game's odds to raw; returns how many alternate-line prices it saw"""
+    n_alt = 0
+    for bk in odds.get("bookmakers", []):
+        title = bk.get("title", bk["key"])
+        if bk["key"] in SKIP_BOOKS or SKIP_TITLE_RE.search(title or ""):
+            continue
+        for m in bk.get("markets", []):
+            mk = markets.get(m.get("key"))
+            if not mk or m.get("period"):
+                continue
+            is_alt = alt or m.get("line_type") == "alternate"
+            for o in m.get("outcomes", []):
+                if o.get("dfs_odds_type") not in (None, "standard"):
+                    continue
+                pm = o.get("payout_multiplier")
+                if pm is not None and pm != 1.0:
+                    continue
+                price, point = o.get("price"), o.get("point")
+                side = (o.get("name") or "").lower()
+                desc = o.get("description") or ""
+                if price is None:
+                    continue
+                if mk == "atd":
+                    point = 0.5
+                    if not desc:
+                        desc = o.get("name") or ""
+                    side = "under" if side in ("no", "under") else "over"
+                elif side not in ("over", "under") or point is None:
+                    continue
+                team = re.search(r"\(([A-Z]{2,3})\)", desc)
+                r = raw.setdefault((norm(desc), mk), {
+                    "name": re.sub(r"\s*\(.*?\)", "", desc).strip(),
+                    "team": team.group(1) if team else None,
+                    "game": label, "kick": kick, "books": {}})
+                b = r["books"].setdefault(bk["key"], {"title": bk.get("title", bk["key"]), "lines": {}, "alt": set()})
+                if alt and side in b["lines"].get(float(point), {}):
+                    continue                              # the main market's price for this line wins
+                existed = float(point) in b["lines"]
+                b["lines"].setdefault(float(point), {})[side] = int(price)
+                if is_alt:
+                    n_alt += 1
+                    if not existed or float(point) in b["alt"]: b["alt"].add(float(point))   # never re-tag a main line
+    return n_alt
 
 
 def main():
@@ -76,6 +168,7 @@ def main():
     events = [e for e in client.get_events(SPORT)
               if now < when(e["commence_time"]) < now + dt.timedelta(days=7)]
     games, raw = [], {}
+    alt_call, alt_seen = None, 0      # None = not tried yet; True = the separate alternates call works; False = it doesn't
 
     for e in events:
         away = TEAMS.get(e["away_team"], e["away_team"])
@@ -87,66 +180,64 @@ def main():
         except Exception as err:
             print(f"skipped {label}: {err}")
             continue
-
-        for bk in odds.get("bookmakers", []):
-            if bk["key"] in SKIP_BOOKS:
-                continue
-            for m in bk.get("markets", []):
-                mk = MARKETS.get(m.get("key"))
-                if not mk or m.get("period"):
-                    continue
-                for o in m.get("outcomes", []):
-                    if o.get("dfs_odds_type") not in (None, "standard"):
-                        continue
-                    pm = o.get("payout_multiplier")
-                    if pm is not None and pm != 1.0:
-                        continue
-                    price, point = o.get("price"), o.get("point")
-                    side = (o.get("name") or "").lower()
-                    desc = o.get("description") or ""
-                    if price is None:
-                        continue
-                    if mk == "atd":
-                        point = 0.5
-                        if not desc:
-                            desc = o.get("name") or ""
-                        side = "under" if side in ("no", "under") else "over"
-                    elif side not in ("over", "under") or point is None:
-                        continue
-                    team = re.search(r"\(([A-Z]{2,3})\)", desc)
-                    r = raw.setdefault((norm(desc), mk), {
-                        "name": re.sub(r"\s*\(.*?\)", "", desc).strip(),
-                        "team": team.group(1) if team else None,
-                        "game": label, "kick": e["commence_time"], "books": {}})
-                    b = r["books"].setdefault(bk["key"], {"title": bk.get("title", bk["key"]), "lines": {}})
-                    b["lines"].setdefault(float(point), {})[side] = int(price)
+        n_alt = absorb(raw, odds, label, e["commence_time"], MARKETS)
+        # no alternates in the regular call: ask for the alternate markets on their own (one extra request a game)
+        if not n_alt and alt_call is not False:
+            try:
+                n2 = absorb(raw, client.get_odds(SPORT, event_id=e["id"], markets=list(ALT_MARKETS)), label, e["commence_time"], ALT_MARKETS, alt=True)
+                alt_call = alt_call or n2 > 0
+                if alt_call is None and not n2: alt_call = False          # feed has no separate alternate markets: stop asking
+            except Exception as err:
+                print(f"alternate lines not available ({err})"); alt_call = False
+        alt_seen += n_alt
 
     props = []
+    dropped_bad = 0
     for (nn, mk), r in raw.items():
         books = []
         for key, b in r["books"].items():
-            # a book can list alternate lines; keep its main one (closest to a coin flip)
+            # a book can list alternate lines; keep its main one (closest to a coin flip), preferring clean two-sided quotes
             best = None
-            for pt, s in b["lines"].items():
+            mains = {pt: v for pt, v in b["lines"].items() if pt not in b["alt"]} or b["lines"]
+            for pt, s in mains.items():
                 o, u = s.get("over"), s.get("under")
-                score = abs(implied(o) - implied(u)) if o is not None and u is not None else 1
+                clean2 = valid_two_sided(o, u)
+                o_ok = o if valid_price(o) else None
+                u_ok = u if valid_price(u) else None
+                if o_ok is None and u_ok is None:
+                    continue
+                if o_ok is not None and u_ok is not None and not clean2:
+                    # placeholder/broken two-sided quote (e.g. -25000/-25000 or dead exchange orderbook)
+                    dropped_bad += 1
+                    continue
+                score = (0 if clean2 else 1, abs(implied(o_ok) - implied(u_ok)) if clean2 else 1.0)
                 if best is None or score < best[0]:
-                    best = (score, pt, o, u)
+                    best = (score, pt, o_ok, u_ok)
+            if best is None:
+                continue
             _, pt, o, u = best
             books.append({"book": key, "title": b["title"], "line": pt, "over": o, "under": u})
         if not books:
             continue
 
-        lines = sorted(x["line"] for x in books)
+        two_books = [x for x in books if valid_two_sided(x["over"], x["under"])]
+        line_pool = two_books or books
+        lines = sorted(x["line"] for x in line_pool)
         cons = stats.median_low(lines)
 
-        # no-vig fair chance of the over, averaged across books at the consensus line
-        fair_ps = [implied(x["over"]) / (implied(x["over"]) + implied(x["under"]))
-                   for x in books if x["line"] == cons and x["over"] is not None and x["under"] is not None]
-        fair = round(sum(fair_ps) / len(fair_ps), 4) if fair_ps else None
+        # sharp-weighted power-devig fair chance of the over across clean two-sided books at the consensus line
+        clean_at = [x for x in two_books if x["line"] == cons]
+        if clean_at:
+            ws = [book_weight(x["title"]) for x in clean_at]
+            ps = [power_devig(x["over"], x["under"]) for x in clean_at]
+            holds = [market_hold(x["over"], x["under"]) for x in clean_at]
+            fair = round(sum(w * p for w, p in zip(ws, ps)) / sum(ws), 4)
+            med_hold = round(stats.median(holds), 4)
+        else:
+            fair, med_hold = None, None
 
-        overs = [x for x in books if x["over"] is not None]
-        unders = [x for x in books if x["under"] is not None]
+        overs = [x for x in books if valid_price(x["over"])]
+        unders = [x for x in books if valid_price(x["under"])]
         bo = min(overs, key=lambda x: (x["line"], -profit(x["over"]))) if overs else None
         bu = min(unders, key=lambda x: (-x["line"], -profit(x["under"]))) if unders else None
 
@@ -158,14 +249,19 @@ def main():
                 ev = round((p * profit(x[side]) - (1 - p)) * 100, 1)
             return {"book": x["book"], "title": x["title"], "line": x["line"], "price": x[side], "ev": ev}
 
-        # best price vs the no-vig market at the consensus line, either side
+        # best price vs leave-one-out clean no-vig market at the consensus line, either side
         value = None
-        if fair is not None:
+        if len(clean_at) >= 3:
             for x in books:
                 if x["line"] != cons:
                     continue
-                for side, prob in (("over", fair), ("under", 1 - fair)):
-                    if x[side] is None:
+                others = [y for y in clean_at if y is not x]
+                if len(others) < 2:
+                    continue
+                ow = sum(book_weight(y["title"]) for y in others)
+                ofair = sum(book_weight(y["title"]) * power_devig(y["over"], y["under"]) for y in others) / ow
+                for side, prob in (("over", ofair), ("under", 1 - ofair)):
+                    if not valid_price(x[side]):
                         continue
                     ev = round((prob * profit(x[side]) - (1 - prob)) * 100, 1)
                     if value is None or ev > value["ev"]:
@@ -174,6 +270,7 @@ def main():
 
         cands = lookup.get(nn, [])
         match = next((p for p in cands if p["team"] == r["team"]), cands[0] if cands else None)
+        all_lines = sorted(x["line"] for x in books)
 
         props.append({
             "pid": match["id"] if match else None,
@@ -181,16 +278,39 @@ def main():
             "pos": match["pos"] if match else None,
             "team": match["team"] if match else r["team"],
             "game": r["game"], "kick": r["kick"], "market": mk,
-            "line": cons, "fair": fair, "n": len(fair_ps),
-            "gap": round(lines[-1] - lines[0], 1),
+            "line": cons, "fair": fair, "n": len(clean_at), "hold": med_hold,
+            "gap": round(all_lines[-1] - all_lines[0], 1),
             "bestOver": pick(bo, "over", fair),
             "bestUnder": pick(bu, "under", None if fair is None else 1 - fair),
             "value": value,
             "books": sorted(books, key=lambda x: x["title"]),
         })
+    if dropped_bad:
+        print(f"dropped {dropped_bad} placeholder/extreme-hold book quotes")
 
     with open("props.json", "w") as f:
         json.dump({"updated": now.isoformat(), "games": games, "props": props}, f, separators=(",", ":"))
+    # alt ladders: every line each big US book offers, for the app's alt-line ladder (loaded only on demand)
+    titles, ladders, multi = sorted(ALT_BOOKS), {}, 0
+    ti = {t: i for i, t in enumerate(titles)}
+    keymap = {(norm(p["name"]), p["market"]): (p["pid"] or p["name"]) + "|" + p["market"] for p in props}
+    for (nn, mk), r in raw.items():
+        if mk == "atd" or (nn, mk) not in keymap: continue
+        rows = []
+        for b in r["books"].values():
+            if b["title"] not in ti: continue
+            for pt, sides in sorted(b["lines"].items()):
+                o, u = sides.get("over"), sides.get("under")
+                ok = lambda a: a is not None and -1500 <= a <= 2500
+                if ok(o) or ok(u):
+                    rows.append([ti[b["title"]], pt, o if ok(o) else None, u if ok(u) else None])
+            if len(b["lines"]) > 1: multi += 1
+        if rows: ladders[keymap[(nn, mk)]] = rows
+    with open("alts.json", "w") as f:
+        json.dump({"updated": now.isoformat(), "books": titles, "props": ladders}, f, separators=(",", ":"))
+    print(f"wrote alts.json: {len(ladders)} props; {multi} book ladders with more than one line; "
+          f"{alt_seen} alternate prices tagged in the regular call; separate alternates call: {alt_call}")
+
     q = client.last_quota
     print(f"wrote props.json: {len(props)} props from {len(games)} games"
           + (f" ({q.used}/{q.limit} requests used today)" if q else ""))

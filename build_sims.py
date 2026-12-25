@@ -1,5 +1,5 @@
 """
-build_sims.py  v7 (tuned by backtest on 2025 wk5 - 2026 wk5, 2026-10-15)
+build_sims.py  v8 (backtested on 2025 wk5 - 2026 wk6 with pre-game info, 2026-10-20)
 Writes sims.json: every game this week played 10,000 times as full box scores.
 
 How one simulated game works (all draws happen together, so props inside a game move together):
@@ -19,8 +19,15 @@ How one simulated game works (all draws happen together, so props inside a game 
                     tendency and handed out by each player's volume that game times his scoring rate.
 QB passing yards and completions are the sum of his receivers' catches, so stacks are consistent.
 
+v8 adds (from player_extras.json, written by build_logs.py):
+  - role changes: a player whose snap share jumped 15+ points over his last 2 games gets a bigger share
+    (fixed a 5% under-projection on those players in the backtest; drops are ignored, they're usually in-game injuries)
+  - air yards: deep threats get more boom-or-bust yardage than possession receivers
+  - wind: passing yardage drops in strong wind (outdoors)
+Tested and left off (no gain): faster recency decay, red-zone TD weighting, rushing defense by yards per carry.
+
 Backtest: python backtest_sims.py (replays past weeks; see that file).
-Reads: player_logs.json, props.json, context.json (spread/total; optional), injuries.json (optional).
+Reads: player_logs.json, player_extras.json (optional), props.json, context.json (spread/total; optional), injuries.json (optional).
 Writes: sims.json + sims_box.json + sim_lines.json (projected box scores, kept after kickoff for sims vs actual)
         (the 1,000 stored box scores, loaded only when needed)  -  per-prop chances from all 10,000 sims, plus 1,000 stored box scores per game
                       so the app can price any parlay or "what if" question on the phone.
@@ -34,6 +41,7 @@ import numpy as np
 N, NS = 10_000, 1_000            # sims per game, sims stored for parlay questions
 SHARE_CONC = (200, 50)            # how much a player's target / carry share swings game to game (higher = steadier)
 CATCH_SHAPE = 3.0                # yards per catch spread (gamma shape per catch; real WR catches ~ CV 0.8)
+RB_CATCH_SHAPE = 3.0             # backs' catches: screens and dump-offs, the odd long one
 RUSH_SHAPE = .5                  # yards per carry spread (gamma shape per carry)
 GAME_YPA_SD, GAME_YPC_SD = .22, .25   # whole-offense good/bad day: one shock shared by every receiver / runner
 OTHER_MIN = (0.0, 0.0)           # floor for the "everyone else" bucket (targets, carries)
@@ -51,6 +59,15 @@ OFF_TD = .97                     # share of touchdowns scored by the offense (re
 DEF_STRENGTH = {"rec": 1.0, "rush": 0.0}   # how hard the opponent's yards-allowed record bends yards per catch / carry
                                  # (backtest: helps receiving, hurts rushing, so rushing ignores it)
 TD_POW = .9                      # <1 spreads touchdowns more evenly (softens the top guys)
+# v8 upgrades (each tested on its own in the backtest; 0 = off)
+DECAY = .86                      # per-game recency weight for a player's own games (.78 tested: worse)
+SNAP_W = 0.5                     # role changes: scale target/carry share by (last-2 snap share / usual snap share) ** SNAP_W
+SNAP_UP = 1.0                    # 1 = only react when the role grew (snap drops are usually in-game injuries, not a new role)
+RZ_W = 0.0                       # (tested .5 and 1: no gain) touchdowns: weight each player's TD rate by his inside-10 usage vs his position ** RZ_W
+AY_W = 0.5                       # deep threats: lower yards-per-catch steadiness by (his aDOT / position aDOT) ** AY_W
+RUSHD_W = 0.0                    # (tested .5: no gain) rushing defense by yards per carry allowed (shrunk); 0 = ignore
+ABSENT_GAMES = 2                 # a player with no prop who missed his team's last 2 games is left out (backstop for injury feeds)
+WIND_W = 0.15                    # passing yards per catch drop this much per 10 mph of wind over 10 (outdoors)
 rng = np.random.default_rng()
 
 POS_PRIOR = {  # catch rate, yards/catch, rec TD per target, yards/carry, rush TD per carry
@@ -67,10 +84,27 @@ def load(name, default=None):
     try: return json.load(open(name))
     except Exception: return default
 
+def merge_extras(data, path="player_extras.json"):
+    """adds snap share (snp), air yards (ay) and inside-10 targets / carries (rzt, rzc) from player_extras.json to the logs"""
+    ex = (load(path, {}) or {}).get("players", {})
+    if not ex: return 0
+    n = 0
+    for p in data["players"]:
+        rows = {(r[0], r[1]): r for r in ex.get(p["id"], [])}
+        for g in p["logs"]:
+            r = rows.get((g["s"], g["w"]))
+            if not r: continue
+            if r[2] is not None: g["snp"] = r[2]
+            if r[3] is not None: g["ay"] = r[3]
+            if r[4]: g["rzt"] = r[4]
+            if r[5]: g["rzc"] = r[5]
+            n += 1
+    return n
+
 def recency(logs, n=12):
     """most recent n games with weights: newer games count more, last season counts less"""
     L = logs[-n:]; cur = max((g["s"] for g in logs), default=0)
-    return [(g, (0.86 ** (len(L) - 1 - i)) * (1 if g["s"] == cur else .7)) for i, g in enumerate(L)]
+    return [(g, (DECAY ** (len(L) - 1 - i)) * (1 if g["s"] == cur else .7)) for i, g in enumerate(L)]
 
 def shrink(num, den, prior, k): return (num + prior * k) / (den + k) if den + k > 0 else prior
 
@@ -79,6 +113,7 @@ def main():
     if not data or not props or not props.get("props"):
         print("missing player_logs.json or props.json; skipping sims"); return
     ctx = (load("context.json", {}) or {}).get("games", {})
+    print(f"extras merged into {merge_extras(data)} player-games")
     inj = (load("injuries.json", {}) or {}).get("players", {})
     out = simulate(data, props, ctx, inj)
     # the stored box scores (most of the size) go in their own file, which the app only loads for the Sims tab,
@@ -153,6 +188,29 @@ def simulate(data, props, ctx, inj, raw=None, quiet=False):
             if g["s"] < season - 1 or not g.get("o"): continue
             allow[g["o"]][p["pos"]][(g["s"], g["w"], "rec")] += g.get("rey", 0)
             allow[g["o"]][p["pos"]][(g["s"], g["w"], "rush")] += g.get("ry", 0)
+    # league reference rates by position from recent seasons: aDOT, inside-10 targets per target, inside-10 carries per carry
+    ref = defaultdict(lambda: defaultdict(float))
+    for p in players:
+        for g in p["logs"]:
+            if g["s"] < season - 1: continue
+            r = ref[p["pos"]]
+            for k in ("tgt", "ca", "ay", "rzt", "rzc"): r[k] += g.get(k, 0)
+            if "ay" in g or g.get("tgt", 0) == 0: r["tgt_ay"] += g.get("tgt", 0)    # targets in games with air-yards data
+    def pos_rate(pos, num, den, dflt):
+        r = ref.get(pos); return r[num] / r[den] if r and r[den] > 20 else dflt
+    # rushing defense by yards per carry allowed (volume-free), shrunk toward league
+    ypc_al = defaultdict(lambda: [0.0, 0.0])
+    for p in players:
+        if p["pos"] not in ("RB", "QB"): continue
+        for g in p["logs"]:
+            if g["s"] < season - 1 or not g.get("o"): continue
+            ypc_al[g["o"]][0] += g.get("ry", 0); ypc_al[g["o"]][1] += g.get("ca", 0)
+    lg_ypc = sum(v[0] for v in ypc_al.values()) / max(1, sum(v[1] for v in ypc_al.values()))
+    def rush_d(opp):
+        y, c = ypc_al.get(opp, (0, 0))
+        if not RUSHD_W or c <= 0: return 1.0
+        r = ((y + lg_ypc * 150) / (c + 150)) / lg_ypc
+        return float(np.clip(1 + RUSHD_W * (r - 1), .85, 1.15))
     def dmult(opp, pos, kind):
         vals = {o: [v for (s, w, k), v in d[pos].items() if k == kind] for o, d in allow.items()}
         lg = [x for v in vals.values() for x in v]
@@ -186,7 +244,13 @@ def simulate(data, props, ctx, inj, raw=None, quiet=False):
         ptd = sum(games_all[k]["ptd"] * w for k, w in wts.items()); rtd = sum(games_all[k]["rtd"] * w for k, w in wts.items())
         pass_td_share = shrink(ptd, ptd + rtd, .6, 6)
         recent = {k[:2] for k in tw[-4:]}   # only players who've played in the team's last 4 games (or have a prop) take part
-        active = [p for p in roster if p["id"] in prop_pids or any((g["s"], g["w"]) in recent for g in p["logs"])]
+        last = {k[:2] for k in tw[-ABSENT_GAMES:]} if ABSENT_GAMES else set()
+        def plays(p):
+            if p["id"] in prop_pids: return True                                  # books post props for anyone expected to play
+            mine = {(g["s"], g["w"]) for g in p["logs"]}
+            if last and not (mine & last): return False                            # missed the team's last games: hurt or out of the rotation
+            return bool(mine & recent)
+        active = [p for p in roster if plays(p)]
         return {"roster": active, "weeks": games_all, "tw": set(tw), "pa": pa, "ra": ra, "pts": pass_td_share}
 
     def player_model(p, team, opp):
@@ -203,10 +267,30 @@ def simulate(data, props, ctx, inj, raw=None, quiet=False):
         games = len(R)
         tsh = shrink(tgt, tden, .03, tden / max(games, 1) * .25) if pos != "QB" else 0   # light pull toward a bit-part role
         csh = shrink(ca, cden, .03, cden / max(games, 1) * .25)
+        # role change: recent snap share vs his usual (only when snap data covers his recent games)
+        role = 1.0
+        if SNAP_W and pos != "QB":
+            sn = [(g.get("snp"), w) for g, w in R if g.get("snp") is not None]
+            last2 = [g.get("snp") for g in p["logs"][-2:] if g.get("snp") is not None]
+            if len(sn) >= 3 and len(last2) == 2:
+                usual = sum(x * w for x, w in sn) / sum(w for _, w in sn)
+                if usual > .05: role = float(np.clip((np.mean(last2) / usual) ** SNAP_W, 1.0 if SNAP_UP else .6, 1.6))
+                if SNAP_UP and np.mean(last2) - usual < .15: role = 1.0       # needs a real jump: 15+ points of snaps
+        tsh *= role; csh *= role
+        # inside-10 usage vs position: goal-line backs and red-zone targets score more than their volume says
+        rzt = sum(g.get("rzt", 0) * w for g, w in R); rzc = sum(g.get("rzc", 0) * w for g, w in R)
+        rz_rec = (shrink(rzt, tgt, pos_rate(pos, "rzt", "tgt", .05), 40) / max(1e-6, pos_rate(pos, "rzt", "tgt", .05))) ** RZ_W if RZ_W else 1.0
+        rz_rush = (shrink(rzc, ca, pos_rate(pos, "rzc", "ca", .1), 40) / max(1e-6, pos_rate(pos, "rzc", "ca", .1))) ** RZ_W if RZ_W else 1.0
+        # aDOT: deep threats have boom-or-bust yardage
+        ay = sum(g.get("ay", 0) * w for g, w in R if "ay" in g or g.get("tgt", 0) == 0)
+        tga = sum(g.get("tgt", 0) * w for g, w in R if "ay" in g or g.get("tgt", 0) == 0)
+        adot = shrink(ay, tga, pos_rate(pos, "ay", "tgt_ay", 8.0), 30)
+        cshape = CATCH_SHAPE * float(np.clip((max(pos_rate(pos, "ay", "tgt_ay", 8.0), 1.0) / max(adot, 1.0)) ** AY_W, .4, 2.5)) \
+            if AY_W and pos in ("WR", "TE") else RB_CATCH_SHAPE if pos == "RB" else CATCH_SHAPE   # backs: air yards near zero, no signal
         return {"p": p, "pos": pos, "tsh": max(tsh, 0), "csh": max(csh, 0), "pa_w": pa / sw,
                 "cr": shrink(rec, tgt, cr0, 20), "ypr": shrink(rey, rec, ypr0, 15) * dmult(opp, pos, "rec"),
-                "ypc": shrink(ry, ca, ypc0, 30) * dmult(opp, pos, "rush"),
-                "rtdr": shrink(retd, tgt, rtd0, 40), "rutdr": shrink(rutd, ca, rutd0, 40),
+                "ypc": shrink(ry, ca, ypc0, 30) * dmult(opp, pos, "rush") * rush_d(opp), "cshape": cshape,
+                "rtdr": shrink(retd, tgt, rtd0, 40) * rz_rec, "rutdr": shrink(rutd, ca, rutd0, 40) * rz_rush,
                 "avail": 0.0 if (inj.get(p["id"], {}).get("st") in OUT) else .8 if inj.get(p["id"], {}).get("st") == "Questionable" else 1.0}
 
     out = {"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "n": N, "ns": NS,
@@ -258,7 +342,10 @@ def simulate(data, props, ctx, inj, raw=None, quiet=False):
             cr = np.array([m["cr"] for m in M] + [.66]); ypr = np.array([m["ypr"] for m in M] + [10.5])
             rec = rng.binomial(tg, cr)
             gy = np.exp(rng.normal(-GAME_YPA_SD ** 2 / 2, GAME_YPA_SD, N))[:, None] if GAME_YPA_SD else 1.0
-            rey = np.where(rec > 0, rng.gamma(np.maximum(CATCH_SHAPE * rec, 1e-6)) / CATCH_SHAPE, 0) * ypr * gy
+            csh_i = np.array([m["cshape"] for m in M] + [CATCH_SHAPE])
+            wind = 0 if c.get("dome") else float(c.get("wind") or 0)
+            wmult = 1 - WIND_W * max(0.0, wind - 10) / 10
+            rey = np.where(rec > 0, rng.gamma(np.maximum(csh_i * rec, 1e-6)) / csh_i, 0) * ypr * gy * wmult
             ca = rng.poisson(ra[:, None] * csh)
             ypc = np.array([m["ypc"] for m in M] + [4.2])
             gr = np.exp(rng.normal(-GAME_YPC_SD ** 2 / 2, GAME_YPC_SD, N))[:, None] if GAME_YPC_SD else 1.0

@@ -2,7 +2,7 @@
 total, final margin and roof, from nflverse (free, no key). Powers the player-page splits
 (home/away, favorite/underdog, win/loss, high/low total, indoors/outdoors).
 
-Each game: [season, week, home, away, spread_line, total_line, result, indoors]
+Each game: [season, week, home, away, spread_line, total_line, result, indoors, gameday]
 spread_line > 0 means the home team was favored; result = home score minus away score (null if unplayed)."""
 import csv, io, json, urllib.request
 from datetime import datetime, timezone
@@ -32,7 +32,8 @@ def main():
         res = num(g.get("result"))
         games.append([s, int(num(g.get("week")) or 0), g.get("home_team"), g.get("away_team"),
                       num(g.get("spread_line")), num(g.get("total_line")),
-                      None if res is None else int(res), 1 if g.get("roof") in ("dome", "closed") else 0])
+                      None if res is None else int(res), 1 if g.get("roof") in ("dome", "closed") else 0,
+                      g.get("gameday") or None])
     if not games:
         print("no games found, keeping the old schedule.json"); return
     json.dump({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"), "games": games},

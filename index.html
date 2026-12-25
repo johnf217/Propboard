@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* open the league used last: NBA research lives on nba.html */try{ if(localStorage.getItem("pb_league")==="nba" && location.hash!=="#nfl") location.replace("nba.html"); else if(location.hash==="#nfl"){ localStorage.setItem("pb_league","nfl"); history.replaceState(null,"",location.pathname); } }catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Inter:wght@400;500;600;700&display=swap">
@@ -1423,6 +1424,70 @@ body.scrolled .top .title.bt{margin-bottom:8px}
   .bxt th,.bxt td{border-color:#bbb!important}
   .bxt tr{break-inside:avoid}
 }
+
+/* league switch */
+.lgbtn{text-decoration:none;font-family:var(--cond);font-weight:800;font-size:13px;letter-spacing:.3px;color:var(--text)}
+
+/* brand logo in the header */
+.brand{margin:0;line-height:0;font-size:0}
+.brand img{display:block;height:44px;width:auto;max-width:100%;margin-left:-3px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.title .ttl .brand+small{margin-top:6px}
+
+/* alt-line ladder */
+.ladder .alh,.ladder .alr{display:grid;grid-template-columns:64px 1fr 1fr;gap:6px;align-items:stretch}
+.ladder .alh{font-size:11px;font-weight:600;color:var(--muted);padding:0 4px 6px}
+.ladder .alr{border-top:1px solid var(--line);padding:5px 0}
+.ladder .alr.on{background:var(--surface2);border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--post);border-top-color:transparent}
+.ladder .all{text-align:left;padding:4px;min-height:44px;font:700 15px var(--cond)}
+.ladder .all small{display:block;font:600 11px var(--body);color:var(--post)}
+.ladder .all small i{font-style:normal;font-weight:700} .ladder .all small i.g{color:var(--over)} .ladder .all small i.r{color:var(--under)}
+.ladder .ac{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:6px;align-items:baseline;text-align:left;padding:6px 8px;border-radius:10px;min-height:44px;background:var(--surface2)}
+.ladder .ac b{font:800 15px var(--cond);grid-row:1} .ladder .ac small{grid-column:1/-1;font-size:11px;color:var(--muted);font-weight:600}
+.ladder .ac em{font-style:normal;font-weight:700;font-size:12px;justify-self:end} .ladder .ac em.g{color:var(--over)} .ladder .ac em.r{color:var(--faint)}
+.ladder .ac.none{background:none;opacity:.7}
+.ladder .ac.best{box-shadow:inset 0 0 0 1.5px var(--over)}
+.ladder .ac.on{background:rgba(34,227,155,.14)}
+.ladder .ac i{position:absolute;top:-7px;right:6px;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;background:var(--over);color:var(--ink);border-radius:999px;padding:1px 6px}
+
+/* header: league switch on the second row, next to the update line */
+#v-board .title.bt{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"logo acts" "sub lg";align-items:center;row-gap:8px;column-gap:10px}
+#v-board .title.bt .ttl{display:contents}
+#v-board .title.bt .brand{grid-area:logo}
+#v-board .title.bt #updated{grid-area:sub;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-board .title.bt .hact{grid-area:acts}
+.league{grid-area:lg;display:flex;background:var(--surface);border:1px solid var(--bd);border-radius:999px;padding:3px;flex:none}
+.league a,.league span{display:grid;place-items:center;min-width:48px;height:32px;padding:0 10px;border-radius:999px;font-family:var(--cond);font-weight:800;font-size:13px;letter-spacing:.3px;color:var(--muted);text-decoration:none}
+.league span{background:var(--text);color:var(--ink)}
+/* player page jump bar */
+.pnav{position:sticky;z-index:9;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px -16px 4px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.pnav::-webkit-scrollbar{display:none}
+.pnav:empty{display:none}
+.pnav button{flex:none;min-height:36px;padding:0 13px;border-radius:999px;font-size:13.5px;font-weight:700;color:var(--muted);background:var(--surface);border:1px solid var(--bd)}
+.pnav button.on{background:var(--text);color:var(--ink);border-color:var(--text)}
+/* since your last visit */
+.chgban{display:flex;align-items:stretch;gap:0;margin:12px 0 4px;background:var(--surface);border:1px solid var(--bd);border-radius:var(--r-tile);box-shadow:inset 3px 0 0 #6EA8FF,var(--sh);overflow:hidden}
+.chg-go{flex:1;display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;padding:12px 6px 12px 16px;min-height:56px}
+.chg-go b{font-weight:700;font-size:14.5px} .chg-go span{grid-column:1;color:var(--muted);font-size:13px;margin-top:2px}
+.chg-go i{grid-row:1/3;grid-column:2;font-style:normal;font-size:22px;color:var(--muted)}
+.chg-x{width:44px;font-size:20px;color:var(--muted);border-left:1px solid var(--line)}
+.chgw,.prow .l2 em.chgw{font:700 11px var(--body)!important;font-style:normal;color:#6EA8FF!important;white-space:nowrap;letter-spacing:0}
+.tknew{font-style:normal;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;background:#6EA8FF;color:var(--ink);border-radius:999px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.chghead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 4px}
+.chghead b{display:block;font-family:var(--cond);font-weight:800;font-size:19px} .chghead small{color:var(--muted);font-size:13px}
+/* v3 market-first alerts, honest top-plays empty card, and market health pills */
+.mktwarn{margin:10px 0 6px;padding:10px 12px;border-radius:12px;background:rgba(255,201,60,.1);border:1px solid rgba(255,201,60,.32);color:var(--post);font-size:12.5px;line-height:1.45}
+.mktwarn b{font-weight:700}
+.notop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px;padding:14px 16px;background:var(--surface);border:1px solid var(--bd);border-radius:var(--r-tile);box-shadow:var(--sh)}
+.notop b{display:block;font-size:14.5px;font-weight:700;color:var(--text)}
+.notop span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.notop button{flex:none;padding:8px 12px;border-radius:999px;background:var(--surface3);color:var(--text);font-size:12.5px;font-weight:700}
+.evwarn{display:inline-block;padding:1px 6px;border-radius:999px;background:rgba(255,201,60,.16);color:var(--post);font:700 10.5px var(--body);font-style:normal}
+.mhealth{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;font:700 10px var(--body);vertical-align:1px}
+.mhealth.g{background:rgba(34,227,155,.14);color:var(--over)}
+.mhealth.y{background:rgba(255,201,60,.14);color:var(--post)}
+.mhealth.r{background:rgba(255,92,102,.14);color:var(--under)}
+.rrow.clv5{grid-template-columns:86px 1fr 40px 54px 52px}
+.rver{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -1432,11 +1497,11 @@ body.scrolled .top .title.bt{margin-bottom:8px}
   <!-- BOARD -->
   <section id="v-board" hidden>
     <div class="top">
-      <div class="title bt"><div class="ttl"><h1>Prop Board</h1><small id="updated"></small></div>
+      <div class="title bt"><div class="ttl"><h1 class="brand"><img src="logo.png" alt="Prop Board" width="188" height="44" decoding="async"></h1><small id="updated"></small></div>
       <div class="hact">
         <button class="iconbtn fbtn press" id="searchBtn" aria-label="Search players"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
         <button class="iconbtn fbtn press" id="filterBtn" aria-label="Sort and filters"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-      </div></div>
+      </div><div class="league" role="group" aria-label="League"><span aria-current="page">NFL</span><a href="nba.html" class="press" data-league="nba">NBA</a></div></div>
       <div class="mkwrap"><div class="chips seg2" id="mkChips" role="group" aria-label="Market"></div></div>
       <div class="sbar" id="sbar" hidden><input id="bq" type="search" placeholder="Search any player or team" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search the board"><button id="bqX">Cancel</button></div>
     </div>
@@ -1485,6 +1550,7 @@ body.scrolled .top .title.bt{margin-bottom:8px}
     <div class="top"><div class="phead"><button class="back press" id="backBtn">Back</button><div class="pacts"><button class="star shr" id="shareBtn" aria-label="Share this play"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg></button><button class="star" id="starBtn" aria-label="Add to watchlist">★</button></div></div></div>
     <div class="hero" id="hero"></div>
     <div class="chips" id="pMarkets" role="group" aria-label="Prop market"></div>
+    <nav class="pnav" id="pNav" aria-label="Jump to section"></nav>
     <div class="mcard">
     <div class="deck">
       <div class="panel">
@@ -1833,7 +1899,7 @@ const MIN_LINE = {rec:1.5, rec_yds:15.5, rush_yds:15.5, carries:4.5, rr_yds:20.5
 const MIN_VOL = {QB:15, RB:6, WR:3, TE:3};
 const impl = a => a>0 ? 100/(a+100) : -a/(-a+100);
 const logit = q => Math.log(q/(1-q)), sig = z => 1/(1+Math.exp(-z));
-const FLAG_TXT = {role:"Limited role", juice:"Heavy juice", line:"Tiny line", sample:"Few games"};
+const FLAG_TXT = {injury:"Injured", role:"Limited role", juice:"Heavy juice", line:"Tiny line", sample:"Few games"};
 let RECENT_WEEKS = [];
 function buildWeeks(){
   const set = new Set(); DATA.players.forEach(p=>p.logs.forEach(g=>set.add(g.s*100+g.w)));
@@ -1851,7 +1917,7 @@ const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
 const r1 = v => Math.round(v*10)/10;
 const PASS_MK = new Set(["pass_yds","pass_td","pass_att","rec","rec_yds"]), RUSH_MK = new Set(["rush_yds","carries"]);
-const FACTOR_LABEL = {form:"Recent form", proj:"Projection", streak:"Streak", usage:"Usage trend", matchup:"Matchup", h2h:"Vs this team", team:"Team style", script:"Game script", lean:"Under lean", snaps:"Snap share", inj:"Injury", tminj:"Teammates out", weather:"Weather", price:"Price"};
+const FACTOR_LABEL = {form:"Recent form", proj:"Projection", streak:"Streak", usage:"Usage trend", matchup:"Matchup", h2h:"Vs this team", team:"Team style", script:"Game script", lean:"Under lean", snaps:"Snap share", inj:"Injury", tminj:"Teammates out", weather:"Weather", price:"Price", mktev:"Market edge", mktwarn:"Market gap", simsdis:"Sims check"};
 let CTX = null, USAGE = null, INJ = null, LINES = null, TENV = {}, LGPR = .5, BY_TEAM = new Map();
 const INJ_SHORT = {Questionable:"Q", Doubtful:"D", Out:"OUT", IR:"IR"};
 const injOf = id => INJ?.players?.[id] || null;
@@ -1923,16 +1989,45 @@ function ensurePicks(){
   return PICKS_P;
 }
 let PICKS_P = null;
+function kickToWeek(kick){
+  if(!kick) return null;
+  const ms = Date.parse(kick); if(isNaN(ms)) return null;
+  // Convert to US Eastern date (UTC-5) so late Sunday/Monday games land on the right game day
+  const d = new Date(ms - 5*36e5);
+  const y = d.getUTCFullYear(), mo = d.getUTCMonth() + 1;
+  const s = mo >= 8 ? y : y - 1;
+  const sep1 = new Date(Date.UTC(s, 8, 1));
+  const laborOff = (1 - sep1.getUTCDay() + 7) % 7;
+  const w1Tue = Date.UTC(s, 8, 1 + laborOff + 1);   // Tuesday after Labor Day: NFL week runs Wed-Mon
+  const w = Math.floor((Date.UTC(y, mo - 1, d.getUTCDate()) - w1Tue) / (7*864e5)) + 1;
+  return {s, w, ms};
+}
+function findGameForPick(pl, r){
+  if(!pl || !r) return null;
+  const cands = pl.logs.filter(g=>g.s*100+g.w > (r.af||0) && g.o===r.o);
+  if(!cands.length) return null;
+  const kw = kickToWeek(r.kick);
+  if(kw){
+    // 1. Exact schedule gameday match (within +/- 4 days of kickoff) when schedule.json includes dates
+    const dated = cands.find(g=>{ const info = schedInfo(g.s, g.w, g.o); return info?.date && Math.abs(Date.parse(info.date + "T17:00:00Z") - kw.ms) <= 4*864e5; });
+    if(dated) return dated;
+    // 2. Fallback: match by NFL season and week (within +/- 1 week) so injured players are never graded on a later rematch
+    const byWk = cands.find(g=>g.s===kw.s && Math.abs(g.w - kw.w) <= 1);
+    return byWk || null;
+  }
+  return cands[0];
+}
 function gradePicks(){
   const byId = new Map(DATA.players.map(x=>[x.id, x])), now = Date.now();
   return Object.values(PICKS?.picks || {}).map(r=>{
     const pl = byId.get(r.pid), mk = MARKETS[r.m]; let res = "pending", v = null;
     if(pl && mk){
-      const g = pl.logs.find(g=>g.s*100+g.w > r.af && g.o===r.o);
+      const g = findGameForPick(pl, r);
       if(g){ v = mk.get(g); const x = result(v, r.l); res = x==="p" ? "push" : (x==="o")===(r.sd==="over") ? "win" : "loss"; }
       else if(now - Date.parse(r.kick) > 9*864e5) res = "void";
     }
-    return {...r, res, v, units: res==="win" ? dec(r.pr)-1 : res==="loss" ? -1 : 0};
+    const clvEv = (r.cf!=null && r.pr!=null && r.cl===r.l) ? r.cf*dec(r.pr) - 1 : null;
+    return {...r, res, v, clvEv, units: res==="win" ? dec(r.pr)-1 : res==="loss" ? -1 : 0};
   });
 }
 function summ(list){
@@ -1963,14 +2058,29 @@ function clvRow(label, list){
   return `<div class="rrow"><span class="rl">${label}</span><span class="rbar"><i class="${c}" style="width:${(f*100).toFixed(1)}%"></i><b style="left:50%"></b></span>
     <span class="rp ${c}">${Math.round(f*100)}%</span><span class="rwl">${up}-${dn}</span><span class="ru"></span></div>`;
 }
+function clvEvRow(label, list){
+  const xs = list.filter(r=>r.clvEv!=null && isFinite(r.clvEv));
+  if(!xs.length) return `<div class="rrow"><span class="rl">${label}</span><span class="rbar"></span><span class="rp m">—</span><span class="rwl m">0</span><span class="ru m">—</span></div>`;
+  const avg = mean(xs.map(r=>r.clvEv)), beat = xs.filter(r=>r.clvEv > 0).length / xs.length;
+  const c = avg >= .01 ? "g" : avg <= -.01 ? "r" : "y";
+  const w = clamp(50 + avg*500, 4, 100);
+  return `<div class="rrow"><span class="rl">${label}</span><span class="rbar"><i class="${c}" style="width:${w.toFixed(1)}%"></i><b style="left:50%"></b></span>
+    <span class="rp ${c}">${avg>=0?"+":"−"}${Math.abs(avg*100).toFixed(1)}%</span><span class="rwl">${Math.round(beat*100)}%</span><span class="ru m">${xs.length}</span></div>`;
+}
 function clvCard(list){
   const locked = list.filter(r=>Date.parse(r.kick) <= Date.now());
-  if(!locked.some(r=>r.fcl!=null)) return "";
-  return `<div class="card rcard"><h3>Beat the closing line</h3>
-    <p class="rnote">Did the line move toward our pick before kickoff? It's the earliest sign of a real edge, long before the record settles. Tick marks 50%.</p>
-    ${recHead("", "Our way", "For-vs", "")}${clvRow("Top plays", locked.filter(r=>r.top))}${clvRow("All picks", locked)}</div>`;
+  if(!locked.some(r=>r.fcl!=null || r.clvEv!=null)) return "";
+  const mks = [...new Set(locked.map(r=>r.m))].filter(m=>MARKETS[m] && locked.filter(r=>r.m===m && r.clvEv!=null).length >= 5);
+  return `<div class="card rcard"><h3>Closing line value (CLV)</h3>
+    <p class="rnote">Expected value vs the clean closing consensus before kickoff. Beating the closing price is the strongest proof of a real edge, well before win-loss noise settles. Tick marks 0%.</p>
+    ${recHead("Group", "Avg CLV", "Beat %", "Picks")}
+    ${clvEvRow("Top plays", locked.filter(r=>r.top))}
+    ${clvEvRow("All picks", locked)}
+    ${mks.length ? `<div class="rrow rhead" style="padding-top:12px"><span>By market</span><span></span><span>CLV</span><span>Beat %</span><span>Picks</span></div>${mks.map(m=>clvEvRow(MARKETS[m].ab || MARKETS[m].label, locked.filter(r=>r.m===m))).join("")}` : ""}
+    <div class="rrow rhead" style="padding-top:12px"><span>Line moved</span><span></span><span>Our way</span><span>For-vs</span><span></span></div>
+    ${clvRow("Top plays", locked.filter(r=>r.top))}${clvRow("All picks", locked)}</div>`;
 }
-const REC = Object.assign({scope:"top"}, store.get("pb2_rec")||{});
+const REC = Object.assign({scope:"top", ver:"auto"}, store.get("pb2_rec")||{});
 function recPickRow(r){
   const pend = r.res==="pending", side = r.sd==="over";
   const sd = r.m==="atd" ? (side ? "Yes" : "No") : (side ? "O" : "U");
@@ -2047,11 +2157,23 @@ function renderRecord(){
     el.innerHTML = scopeSegHTML() + `<div class="empty">No saved picks yet.<br>The model's plays are saved each time the props update runs, then graded once the box scores come in.</div>` + accuracyHTML();
     return;
   }
-  const all = gradePicks(), top = all.filter(r=>r.top), base = REC.scope==="all" ? all : top, S1 = summ(base);
+  const allRaw = gradePicks();
+  const v3Picks = allRaw.filter(r=>r.cal >= 3);
+  const hasV3 = v3Picks.length > 0;
+  const verMode = hasV3 ? (REC.ver === "all" ? "all" : "v3") : "all";
+  const all = verMode === "v3" ? v3Picks : allRaw;
+  const top = all.filter(r=>r.top), base = REC.scope==="all" ? all : top, S1 = summ(base);
+  const clvList = base.filter(r=>r.clvEv!=null && isFinite(r.clvEv));
+  const avgClv = clvList.length ? mean(clvList.map(r=>r.clvEv)) : null;
   const pendAll = all.filter(r=>r.res==="pending").length;
   $("recordSub").textContent = `${summ(all).n} graded · ${pendAll} pending`;
   const buckets = [["80+", r=>r.sc>=80], ["70–79", r=>r.sc>=70 && r.sc<80], ["60–69", r=>r.sc>=60 && r.sc<70], ["Under 60", r=>r.sc<60]];
   const mks = [...new Set(base.map(r=>r.m))].filter(m=>MARKETS[m]);
+  const mkRow = m => {
+    const sub = base.filter(r=>r.m===m), s = summ(sub);
+    const modeTag = CAL.mktOnly.has(m) ? `<em class="mhealth y">Mkt</em>` : `<em class="mhealth g">Cal</em>`;
+    return recRow((MARKETS[m].ab || MARKETS[m].label) + modeTag, s);
+  };
   const graded = base.filter(r=>r.res==="win"||r.res==="loss"||r.res==="push").sort((a,b)=>Date.parse(b.kick)-Date.parse(a.kick));
   const pending = base.filter(r=>r.res==="pending").sort((a,b)=>Date.parse(a.kick)-Date.parse(b.kick) || b.sc-a.sc);
   const last = graded.slice(0,10).reverse();
@@ -2059,16 +2181,18 @@ function renderRecord(){
   const scopeLbl = REC.scope==="all" ? "All picks" : "Top plays";
   const list = (rows, n, more) => `<div class="colh rcolh"><span class="cn">Player</span><span class="cp">Pick</span><span class="ck">${rows===pending?"Score":"Result"}</span><span></span></div>
     <div class="list flat">${rows.slice(0,n).map(recPickRow).join("")}</div>${rows.length>n?`<button class="more press" data-rmore="${more}">Show ${Math.min(40,rows.length-n)} more</button>`:""}`;
+  const verBar = hasV3 ? `<div class="rver"><small class="m">Engine version</small><div class="mini" id="recVer"><button data-rv="v3" aria-pressed="${verMode==="v3"}">v3 Market-first (${v3Picks.length})</button><button data-rv="all" aria-pressed="${verMode==="all"}">All history (${allRaw.length})</button></div></div>` : "";
   el.innerHTML = `
     ${scopeSegHTML()}
+    ${verBar}
     <div class="mcard rsum">
-      <div class="rsum-h"><h3>${scopeLbl}</h3><small>${S1.n} graded</small></div>
+      <div class="rsum-h"><h3>${scopeLbl}</h3><small>${S1.n} graded${avgClv!=null ? ` · CLV ${avgClv>=0?"+":"−"}${Math.abs(avgClv*100).toFixed(1)}%` : ""}</small></div>
       ${S1.n ? `<div class="rbig">
         <div><small>Record</small><b>${S1.w}-${S1.l}${S1.pu?`-${S1.pu}`:""}</b></div>
         <div><small>Hit rate</small><b class="${S1.hit>=.524?"g":S1.hit<.476?"r":""}">${Math.round(S1.hit*100)}%</b></div>
         <div><small>Profit</small><b class="${S1.u>=0?"g":"r"}">${uTxt(S1.u)}</b></div>
         <div><small>ROI</small><b class="${S1.roi>=0?"g":"r"}">${S1.roi>=0?"+":"−"}${Math.abs(Math.round(S1.roi*100))}%</b></div></div>
-      <div class="rlast"><span>Last ${last.length}</span><span class="dots">${last.map(r=>`<i class="${r.res==="win"?"g":r.res==="loss"?"r":"m"}"></i>`).join("")}</span><span class="be">Break-even 52.4%</span></div>${S1.n < 100 ? `<p class="rsmall">Small sample: ${S1.n} graded pick${S1.n===1?"":"s"}. Results swing a lot this early, so trust the hit rate and ROI after 100 or more.</p>` : ""}`
+      <div class="rlast"><span>Last ${last.length}</span><span class="dots">${last.map(r=>`<i class="${r.res==="win"?"g":r.res==="loss"?"r":"m"}"></i>`).join("")}</span><span class="be">${avgClv!=null ? `CLV ${avgClv>=0?"+":"−"}${Math.abs(avgClv*100).toFixed(1)}%` : "Break-even 52.4%"}</span></div>${S1.n < 100 ? `<p class="rsmall">Paper-track until 100+ graded picks confirm positive CLV and ROI (${S1.n} so far). Results swing a lot on small samples.</p>` : ""}`
       : `<p class="rnote" style="margin:4px 16px 16px">Nothing graded yet. ${pending.length} waiting on results.</p>`}
     </div>
     ${pending.length ? `<div class="sec-t"><h2>Upcoming</h2><small>${pending.length} pending</small></div>${list(pending, nP, "pend")}` : ""}
@@ -2078,16 +2202,20 @@ function renderRecord(){
       <p class="rnote">Higher scores should hit more. The tick is the hit rate the model expected.</p>
       ${recHead("Score")}${buckets.map(([l,f])=>recRow(l, summ(base.filter(f)))).join("")}</div>
     <div class="card rcard"><h3>Over vs under</h3>${recHead("Side")}${recRow("Overs", summ(base.filter(r=>r.sd==="over")))}${recRow("Unders", summ(base.filter(r=>r.sd==="under")))}</div>
-    <div class="card rcard"><h3>By market</h3>${recHead("Market")}${mks.map(m=>recRow(MARKETS[m].ab || MARKETS[m].label, summ(base.filter(r=>r.m===m)))).join("")}</div>
+    <div class="card rcard"><h3>By market</h3>
+      <p class="rnote"><b>Cal</b> = market + calibrated model. <b>Mkt</b> = market-only (model disabled where it trailed the market).</p>
+      ${recHead("Market")}${mks.map(mkRow).join("")}</div>
     ${simVsModelCard(all)}
     ${backtestCard()}
     ${clvCard(all)}
     ${accuracyHTML()}
-    <p class="rnote rfoot">Every pick is 1 unit at the price saved before kickoff. Players who didn't play are left out.</p>`;
+    <p class="rnote rfoot">Every pick is 1 unit at the price saved before kickoff. Matched by game week/date so injured players are never graded on a later rematch.</p>`;
 }
 $("recordBody").addEventListener("click", e => {
+  const rv = e.target.closest("#recVer [data-rv]");
+  if(rv && rv.dataset.rv !== REC.ver){ REC.ver = rv.dataset.rv; REC.more = REC.morePend = false; store.set("pb2_rec", {scope:REC.scope, ver:REC.ver}); renderRecord(); return; }
   const sc = e.target.closest("#recScope [data-v]");
-  if(sc && sc.dataset.v !== REC.scope){ REC.scope = sc.dataset.v; REC.more = REC.morePend = REC.moreMine = false; REC.openBet = null; store.set("pb2_rec", {scope:REC.scope}); renderRecord(); return; }
+  if(sc && sc.dataset.v !== REC.scope){ REC.scope = sc.dataset.v; REC.more = REC.morePend = REC.moreMine = false; REC.openBet = null; store.set("pb2_rec", {scope:REC.scope, ver:REC.ver}); renderRecord(); return; }
   const mo = e.target.closest("[data-rmore]");
   if(mo){ const k = mo.dataset.rmore; if(k==="pend") REC.morePend = true; else if(k==="mine") REC.moreMine = true; else REC.more = true; renderRecord(); return; }
   const rb = e.target.closest("[data-rmbet]");
@@ -2189,11 +2317,11 @@ function schedInfo(s, w, opp){
   if(!SCHED?.games) return null;
   if(!SCHED_MAP){
     SCHED_MAP = new Map();
-    SCHED.games.forEach(([gs,gw,h,a,sp,tot,res,ind])=>{
+    SCHED.games.forEach(([gs,gw,h,a,sp,tot,res,ind,gd])=>{
       // keyed by the opponent: facing the home team means the player was away
       const ok = sp!=null && tot!=null;
-      SCHED_MAP.set(`${gs}|${gw}|${h}`, {home:0, fav: sp==null||sp===0 ? null : sp<0, tot, win: res==null||res===0 ? null : res<0, ind:!!ind, sp: sp==null ? 0 : sp, tt: ok ? (tot - sp)/2 : null});
-      SCHED_MAP.set(`${gs}|${gw}|${a}`, {home:1, fav: sp==null||sp===0 ? null : sp>0, tot, win: res==null||res===0 ? null : res>0, ind:!!ind, sp: sp==null ? 0 : -sp, tt: ok ? (tot + sp)/2 : null});
+      SCHED_MAP.set(`${gs}|${gw}|${h}`, {home:0, fav: sp==null||sp===0 ? null : sp<0, tot, win: res==null||res===0 ? null : res<0, ind:!!ind, sp: sp==null ? 0 : sp, tt: ok ? (tot - sp)/2 : null, date: gd||null});
+      SCHED_MAP.set(`${gs}|${gw}|${a}`, {home:1, fav: sp==null||sp===0 ? null : sp>0, tot, win: res==null||res===0 ? null : res>0, ind:!!ind, sp: sp==null ? 0 : -sp, tt: ok ? (tot + sp)/2 : null, date: gd||null});
     });
   }
   return SCHED_MAP.get(`${s}|${w}|${opp}`) || null;
@@ -2394,7 +2522,7 @@ async function sharePlay(){
 }
 $("shareBtn").onclick = sharePlay;
 /* ---------- home-screen app: offline support, pull to refresh, update notice ---------- */
-const BUILD = "2026.10.20-2";
+const BUILD = "2026.11.01-2";
 let SAVED_DATA = false, NEW_HTML = null, hiddenAt = 0, lastCheck = 0;
 if("serviceWorker" in navigator && (location.protocol==="https:" || ["localhost","127.0.0.1"].includes(location.hostname))){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
@@ -2595,26 +2723,71 @@ function slipCorrHTML(sc, d){
     ${sc.links.some(x=>x.c.r>=.12) ? `<p class="spnote" style="margin:8px 0 0">Books price same-game parlays with these links built in, so compare the fair odds with your book's same-game parlay price, not the price above.</p>` : ""}</div>`;
 }
 /* ---------- +EV board: book prices vs a sharp-weighted, no-vig fair line ---------- */
-const PICKEM_RE = /prizepicks|underdog|sleeper|dabble|\bbetr\b|parlayplay/i;
+const PICKEM_RE = /prizepicks|underdog|sleeper|dabble|\bbetr\b|parlayplay|pick\s*6/i;
+const validPrice = a => typeof a === "number" && isFinite(a) && a !== 0 && a >= -1500 && a <= 2500;
+const holdOf = (o, u) => 1 - 1/(impl(o) + impl(u));
+// Reject dead/placeholder exchange quotes (e.g. -25000/-25000 or extreme vig) that otherwise masquerade as 50/50
+const validTwoSided = (o, u) => validPrice(o) && validPrice(u) && holdOf(o, u) >= -0.03 && holdOf(o, u) <= 0.12;
 // Books shown in lists (the big US sportsbooks). Picks, best price and EV use only MY_BOOKS.
-// Every book in the feed still counts toward the fair price: more books = a sharper read of the market.
+// Every clean real book in the feed still counts toward the fair price: more clean books = a sharper read of the market.
 const MAJOR_BOOKS = ["FanDuel","DraftKings","BetMGM","Caesars","Fanatics","BetRivers","ESPN BET","theScore Bet","Hard Rock Bet","bet365"];
 let MY_BOOKS = new Set((()=>{ const v = store.get("pb2_books"); return Array.isArray(v) && v.length ? v : ["FanDuel","DraftKings"]; })());
+function bookWeight(t){
+  const s = (t||"").toLowerCase();
+  if(/pinnacle|circa/.test(s)) return 3;
+  if(/fanduel|caesars|william hill|draftkings|novig|polymarket|kalshi/.test(s)) return 2;
+  if(/prophet/.test(s)) return 1.5;
+  return 1;
+}
+function powerOver(o, u){
+  const a = impl(o), b = impl(u);
+  if(a + b <= 1) return a / (a + b);
+  let k0 = 1, k1 = 8; for(let i=0;i<36;i++){ const k = (k0+k1)/2; (Math.pow(a,k) + Math.pow(b,k) > 1) ? k0 = k : k1 = k; }
+  return Math.pow(a, (k0+k1)/2);
+}
+// Clean leave-one-out fair probability for one side at a given line, excluding DFS apps and placeholder quotes
+function looCleanFair(p, excludeTitle, side, line, mode="conservative"){
+  const pool = (p.allBooks || p.books || []).filter(b=>b.title && b.title!==excludeTitle && !PICKEM_RE.test(b.title) && b.line===line && validTwoSided(b.over, b.under));
+  if(!pool.length) return null;
+  let w = 0, s = 0, hs = 0;
+  pool.forEach(x=>{
+    const k = bookWeight(x.title), m = impl(x.over)/(impl(x.over)+impl(x.under)), pw = powerOver(x.over, x.under);
+    const po = mode==="conservative" ? (side==="over" ? Math.min(m, pw) : Math.max(m, pw)) : pw;
+    w += k; s += k * (side==="over" ? po : 1 - po); hs += holdOf(x.over, x.under);
+  });
+  return {fair: s/w, n: pool.length, hold: hs/pool.length};
+}
+function cleanFairProp(p){
+  const all = (p.allBooks || p.books || []).filter(b=>b.title && !PICKEM_RE.test(b.title) && validTwoSided(b.over, b.under));
+  const at = all.filter(b=>b.line === p.line);
+  if(at.length){
+    let w = 0, s = 0, hs = [];
+    at.forEach(x=>{ const k = bookWeight(x.title); w += k; s += k*powerOver(x.over, x.under); hs.push(holdOf(x.over, x.under)); });
+    p.fair = Math.round(s/w * 10000)/10000;
+    p.fairN = at.length;
+    hs.sort((a,b)=>a-b); p.hold = hs[Math.floor(hs.length/2)];
+  } else {
+    p.fairN = 0; p.hold = null;
+    if(p.allBooks?.length) p.fair = null;   // don't keep a dirty precomputed fair if zero clean two-sided books exist
+  }
+}
 function applyBooks(p){
   if(!p.allBooks) p.allBooks = p.books || [];
-  p.books = p.allBooks.filter(b=>MAJOR_BOOKS.includes(b.title));
+  // Filter out placeholder/broken quotes so they never show as playable prices
+  const cleanBook = b => {
+    const o = validPrice(b.over) ? b.over : null, u = validPrice(b.under) ? b.under : null;
+    if(o!=null && u!=null && !validTwoSided(o, u)) return null;
+    if(o==null && u==null) return null;
+    return (o===b.over && u===b.under) ? b : {...b, over:o, under:u};
+  };
+  p.books = p.allBooks.filter(b=>MAJOR_BOOKS.includes(b.title)).map(cleanBook).filter(Boolean);
+  cleanFairProp(p);
   const mine = p.books.filter(b=>MY_BOOKS.has(b.title));
   const best = side => { const c = mine.filter(b=>b[side]!=null); if(!c.length) return null;
     c.sort((a,b)=> side==="over" ? (a.line-b.line || dec(b.over)-dec(a.over)) : (b.line-a.line || dec(b.under)-dec(a.under)));
     return {book:c[0].book, title:c[0].title, line:c[0].line, price:c[0][side]}; };
   p.bestOver = best("over"); p.bestUnder = best("under");
   p.notMine = !p.bestOver && !p.bestUnder;
-}
-function bookWeight(t){
-  const s = (t||"").toLowerCase();
-  if(/pinnacle|circa/.test(s)) return 3;
-  if(/fanduel|caesars|william hill|novig|prophet/.test(s)) return 2;
-  return 1;
 }
 const noVig = (o, u) => { const a = impl(o), b = impl(u); return a / (a + b); };
 let EVS = [], EV_BEST = new Map();
@@ -2624,25 +2797,25 @@ function evRowHTML(r){
   const p = r.p, m = MARKETS[p.market], sd = p.market==="atd" ? (r.side==="over"?"Yes":"No") : (r.side==="over"?"O":"U");
   const agree = p.ok && p.lean===r.side && p.pModel>=.55, disagree = p.ok && p.lean && p.lean!==r.side && p.pModel>=.55;
   const onSlip = SLIP.some(l=>l.key===p.key && l.side===r.side && l.line===r.line && l.title===r.book);
-  const tags = [r.trend==="lag" ? `<em class="lag">Lagging</em>` : r.trend==="lead" ? `<em class="lead">Just moved</em>` : "", agree ? `<em class="g">Model agrees</em>` : disagree ? `<em class="r">Model disagrees</em>` : ""].join("");
+  const tags = [r.suspect ? `<em class="evwarn">Verify line</em>` : "", r.trend==="lag" ? `<em class="lag">Lagging</em>` : r.trend==="lead" ? `<em class="lead">Just moved</em>` : "", agree ? `<em class="g">Model agrees</em>` : disagree ? `<em class="r">Model disagrees</em>` : ""].join("");
   const ev = r.ev*100, evTxt = "+" + (ev >= 10 ? Math.round(ev) : ev.toFixed(1)) + "%";
   return `<div class="row prow evr" style="--c:${TEAM_COLOR[p.team]||"#3A4E70"}"><button class="row-main press" data-open="${esc(p.key)}" ${p.pl?"":"disabled"}>
-      <span class="who"><b>${teamMark(p.team)}<span class="nmx">${esc(shortName(p.name))}</span></b><span class="l2">vs ${esc(p.opp||"")} · ${m.ab}</span>${tags?`<span class="evt">${tags}</span>`:""}</span>
+      <span class="who"><b>${teamMark(p.team)}<span class="nmx">${esc(shortName(p.name))}</span></b><span class="l2">vs ${esc(p.opp||"")} · ${m.ab} · ${r.n} books</span>${tags?`<span class="evt">${tags}</span>`:""}</span>
       <span class="pk"><b class="sd ${r.side}">${sd}${p.market==="atd"?"":" "+fmt(r.line)}</b><small>${am(r.price)} ${esc(book(r.book))}</small><small class="fair">fair ${am(toAm(1/r.fair))}</small></span>
       <span class="kv"><b class="g${evTxt.length>=5?" xs":evTxt.length>=4?" sm":""}">${evTxt}</b></span>
     </button>
     <button class="evadd press${onSlip?" on":""}" data-evadd="${esc(p.key)}~${r.side}~${r.line}~${r.price}~${esc(r.book)}" aria-label="${onSlip?"Remove from":"Add to"} slip">${onSlip?"✓":"+"}</button></div>`;
 }
 function evBannerHTML(){
-  const n = EVS.filter(r=>passSlot(r.p)).length; if(!n) return "";
-  return `<button class="evban press" data-evgo="1"><b>${n} price${n>1?"s":""} beat the market</b><span>Better than the other books' fair line</span><i><svg viewBox="0 0 8 14" width="8" height="14"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>`;
+  const n = EVS.filter(r=>passSlot(r.p) && !r.suspect).length; if(!n) return "";
+  return `<button class="evban press" data-evgo="1"><b>${n} verified price${n>1?"s":""} beat the market</b><span>Clean no-vig fair line from ${EVOPT.minBooks||3}+ real books</span><i><svg viewBox="0 0 8 14" width="8" height="14"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i></button>`;
 }
 function evListHTML(){
   const rows = EVS.filter(r=>(!S.market || r.p.market===S.market) && passSlot(r.p) && passQ(r.p) && (!S.side || r.side===S.side));
   return `<div class="sec-t"><h2>Beats market</h2><small>${rows.length} prices</small></div>
     ${evControlsHTML()}
-    ${howTo(`Each price is compared with a no-vig fair line from the other books at the same number, with FanDuel, Caesars and Pinnacle counted more heavily. ${EVOPT.method==="conservative" ? "Conservative uses the least favorable of three no-vig methods, so only edges that hold up under all of them show. " : ""}Low-hold markets give a more reliable fair line. <b>Lagging</b> means other books moved and this one hasn't caught up, which is the real opportunity. <b>Just moved</b> means this book moved first and may be right. Prices from ${PROPS?.updated ? kickTime(PROPS.updated) : "the last update"}; confirm at the book.`, "How this works")}
-    ${rows.length ? `<div class="colh evcolh"><span class="cn">Player</span><span class="cp">Price</span><span class="ck">EV</span><span></span></div><div class="list flat">${rows.slice(0,60).map(evRowHTML).join("")}</div>` : `<div class="empty">No prices beat the fair line by 3% or more right now.</div>`}`;
+    ${howTo(`Each price is compared against a clean, sharp-weighted no-vig fair line from ${EVOPT.minBooks||3}+ other real two-sided books (DFS pick'em apps and placeholder/dead exchange quotes are filtered out). <b>Conservative</b> uses the stricter of power and multiplicative devigging, which corrects longshot bias. <b>Lagging</b> means other books moved and this one hasn't caught up. <b>Verify line</b> flags unusually large gaps (15%+) that may be stale or injury-driven. Prices from ${PROPS?.updated ? kickTime(PROPS.updated) : "the last update"}; always confirm at your book.`, "How this works")}
+    ${rows.length ? `<div class="colh evcolh"><span class="cn">Player</span><span class="cp">Price</span><span class="ck">EV</span><span></span></div><div class="list flat">${rows.slice(0,60).map(evRowHTML).join("")}</div>` : `<div class="empty">No verified prices beat the fair line by 3% or more right now.</div>`}`;
 }
 document.addEventListener("click", e => {
   const go = e.target.closest("[data-evgo]");
@@ -2668,7 +2841,7 @@ function dataStatusHTML(){
     ["Usage and snaps", LOADED.usage, LOADED.usage ? `${Object.keys(USAGE.players||{}).length} players` : "Missing. Run Update usage.", USAGE?.updated],
     ["Schedule", LOADED.sched, LOADED.sched ? `${(SCHED.games||[]).length} games` : "Missing. Run Update usage.", SCHED?.updated],
     ["Advanced stats", LOADED.adv, LOADED.adv ? `${Object.keys(ADV.players||{}).length} players, ${Object.keys(ADV.defense||{}).length} defenses` : "Missing. Run Update usage after adding build_advanced.py.", ADV?.updated],
-    ["Line history", LOADED.lines, LOADED.lines ? `${Object.keys(LINES.props||{}).length} props tracked` : "Starts after the next props update.", LINES?.updated],
+    ["Line history", LOADED.lines, LOADED.lines ? `${Object.keys(LINES.props||{}).length} props · ${Object.keys(LINES.books||{}).length ? `${Object.keys(LINES.books).length} with per-book history` : "per-book history starts next update"}` : "Starts after the next props update.", LINES?.updated],
     ["Game lines", LOADED.gl, LOADED.gl ? `${Object.keys(GL.games||{}).length} games, every book's spreads, totals and team totals` : "Missing. Upload the new build_context.py; the Update game context workflow writes it.", GL?.updated],
     ["Sims backtest", LOADED.bt, LOADED.bt ? `${BKT.weeks.length} weeks replayed` : "Missing. Add backtest_sims.py and backtest.yml, then run Backtest sims in Actions.", BKT?.updated],
     ["Sims", LOADED.sims, LOADED.sims ? `${Object.keys(SIMS.games||{}).length} games, ${Object.keys(SIMS.props||{}).length} props simulated` : "Missing. Add build_sims.py to the Update game context workflow.", SIMS?.updated],
@@ -2836,19 +3009,14 @@ $("oddsBody").onclick = e => {
   const s = e.target.closest("[data-os]"); if(s){ OS.side = s.dataset.os; store.set("pb2_odds", OS); renderOdds(); }
 };
 /* ---------- EV quality: fair-line method, hold, leading vs lagging ---------- */
-const EVOPT = Object.assign({method:"standard", lowHold:false, hideLead:false}, store.get("pb2_evopt")||{});
-// fair chance of the over from one book's two prices
+const EVOPT = Object.assign({method:"conservative", lowHold:false, hideLead:true, minBooks:3}, store.get("pb3_evopt")||{});
+// fair chance of the over from one book's two prices (power devig corrects favorite-longshot bias; conservative takes worst of mult & power)
 function fairOver(o, u){
   const a = impl(o), b = impl(u), sum = a + b;
-  const mult = a / sum;
-  if(EVOPT.method !== "conservative") return {lo: mult, hi: mult};
-  const add = clamp(a - (sum-1)/2, .01, .99);
-  let k0 = 1, k1 = 6; for(let i=0;i<40;i++){ const k = (k0+k1)/2; (Math.pow(a,k) + Math.pow(b,k) > 1) ? k0 = k : k1 = k; }
-  const pow = Math.pow(a, (k0+k1)/2);
-  const all = [mult, add, pow];
-  return {lo: Math.min(...all), hi: Math.max(...all)};   // worst case for the over is lo; for the under it's 1 - hi
+  const mult = a / sum, pow = powerOver(o, u);
+  if(EVOPT.method !== "conservative") return {lo: pow, hi: pow};
+  return {lo: Math.min(mult, pow), hi: Math.max(mult, pow)};   // worst case for the over is lo; for the under it's 1 - hi
 }
-const holdOf = (o, u) => 1 - 1/(impl(o) + impl(u));
 function bookTrend(p, title){
   const H = LINES?.books?.[p.key + "|" + p.kick]; if(!H || !H[title]) return null;
   const mine = H[title], myChg = mine.length > 1 ? Date.parse(mine.at(-1)[0]) : null, myFirst = Date.parse(mine[0][0]);
@@ -2863,38 +3031,44 @@ function bookTrend(p, title){
 }
 function buildEV(){
   EVS = []; EV_BEST = new Map();
+  const minB = EVOPT.minBooks || 3;
   for(const p of PROPS?.props || []){
     const books = (p.allBooks || p.books || []).filter(b=>b.title && !PICKEM_RE.test(b.title));
     const byLine = new Map(); books.forEach(b=>{ if(!byLine.has(b.line)) byLine.set(b.line, []); byLine.get(b.line).push(b); });
     for(const [line, bs] of byLine){
-      const two = bs.filter(b=>b.over!=null && b.under!=null);
+      const two = bs.filter(b=>validTwoSided(b.over, b.under));
       for(const b of bs) for(const side of ["over","under"]){
-        const price = b[side]; if(price==null || !MY_BOOKS.has(b.title)) continue;
-        const others = two.filter(x=>x!==b); if(others.length < 2) continue;
+        const price = b[side]; if(!validPrice(price) || !MY_BOOKS.has(b.title)) continue;
+        if(b.over!=null && b.under!=null && !validTwoSided(b.over, b.under)) continue;
+        const others = two.filter(x=>x!==b); if(others.length < minB) continue;
         let w = 0, s = 0, hs = 0;
         others.forEach(x=>{ const k = bookWeight(x.title), f = fairOver(x.over, x.under); w += k; s += k*(side==="over" ? f.lo : 1-f.hi); hs += holdOf(x.over, x.under); });
         const fair = s/w, ev = fair*dec(price) - 1, hold = hs/others.length;
-        const row = {p, side, line, book:b.title, price, fair, ev, hold, n: others.length + 1, trend: bookTrend(p, b.title)};
-        const ok = ev >= .03 && fair >= .2 && fair <= .8 && (!EVOPT.lowHold || hold <= .055) && (!EVOPT.hideLead || row.trend !== "lead");
+        const row = {p, side, line, book:b.title, price, fair, ev, hold, n: others.length, trend: bookTrend(p, b.title), suspect: ev >= .15};
+        const ok = ev >= .03 && fair >= .22 && fair <= .82 && (!EVOPT.lowHold || hold <= .055) && (!EVOPT.hideLead || row.trend !== "lead");
         if(ok) EVS.push(row);
         const k = p.key + "|" + side, cur = EV_BEST.get(k); if(ok && (!cur || ev > cur.ev)) EV_BEST.set(k, row);
       }
     }
   }
-  const rank = r => r.ev + (r.trend==="lag" ? .01 : r.trend==="lead" ? -.03 : 0);
+  const rank = r => r.ev - (r.suspect ? .10 : 0) + (r.trend==="lag" ? .015 : r.trend==="lead" ? -.04 : 0) + (r.n >= 4 ? .005 : 0);
   EVS.sort((a,b)=>rank(b)-rank(a));
 }
 function evControlsHTML(){
+  const mb = EVOPT.minBooks || 3;
   return `<div class="evc">
-    <div class="evcr"><span>Fair line</span><div class="mini"><button data-evm="standard" aria-pressed="${EVOPT.method==="standard"}">Standard</button><button data-evm="conservative" aria-pressed="${EVOPT.method==="conservative"}">Conservative</button></div></div>
-    <div class="evcr"><button class="chip${EVOPT.lowHold?" on":""}" data-evt="lowHold" aria-pressed="${EVOPT.lowHold}">Low-hold markets only</button><button class="chip${EVOPT.hideLead?" on":""}" data-evt="hideLead" aria-pressed="${EVOPT.hideLead}">Hide books that just moved</button></div>
+    <div class="evcr"><span>Fair line</span><div class="mini"><button data-evm="conservative" aria-pressed="${EVOPT.method==="conservative"}">Conservative</button><button data-evm="standard" aria-pressed="${EVOPT.method==="standard"}">Power</button></div></div>
+    <div class="evcr"><span>Min books</span><div class="mini"><button data-evb="2" aria-pressed="${mb===2}">2+</button><button data-evb="3" aria-pressed="${mb===3}">3+</button><button data-evb="4" aria-pressed="${mb===4}">4+</button></div></div>
+    <div class="evcr"><button class="chip${EVOPT.lowHold?" on":""}" data-evt="lowHold" aria-pressed="${EVOPT.lowHold}">Low-hold only</button><button class="chip${EVOPT.hideLead?" on":""}" data-evt="hideLead" aria-pressed="${EVOPT.hideLead}">Hide books that just moved</button></div>
   </div>`;
 }
 document.addEventListener("click", e => {
-  const m = e.target.closest("[data-evm]"), t = e.target.closest("[data-evt]");
-  if(!m && !t) return;
-  if(m) EVOPT.method = m.dataset.evm; else EVOPT[t.dataset.evt] = !EVOPT[t.dataset.evt];
-  store.set("pb2_evopt", EVOPT); buildEV(); renderBoard(false);
+  const m = e.target.closest("[data-evm]"), t = e.target.closest("[data-evt]"), b = e.target.closest("[data-evb]");
+  if(!m && !t && !b) return;
+  if(m) EVOPT.method = m.dataset.evm;
+  else if(b) EVOPT.minBooks = +b.dataset.evb;
+  else EVOPT[t.dataset.evt] = !EVOPT[t.dataset.evt];
+  store.set("pb3_evopt", EVOPT); buildEV(); renderBoard(false);
 });
 /* ---------- projection engine: opportunity x efficiency, in context ---------- */
 let ADV = null;
@@ -3294,25 +3468,103 @@ function renderTeamUsage(){
       <div class="dleg">${segs.map((sg,i)=>`<div class="${sg.me?"me":""}"><i style="background:${sg.me ? "#fff" : sg.name==="Everyone else" ? "#253247" : shades[segs.slice(0,i).filter(x=>!x.me && x.name!=="Everyone else").length % shades.length]}"></i><span>${esc(sg.name)}${sg.pos?` <small>${sg.pos}</small>`:""}</span><b>${Math.round(sg.n/sum*100)}%</b></div>`).join("")}</div></div>`;
 }
 
+/* ---------- alt lines: every rung your books offer, priced against the market + sims ---------- */
+let ALTS = null, ALTS_P = null;
+function ensureAlts(){
+  if(ALTS) return Promise.resolve(ALTS);
+  if(!ALTS_P) ALTS_P = getJSON("alts.json").then(d=>{ ALTS = d?.props ? d : null; if(!ALTS) ALTS_P = null; return ALTS; })
+    .catch(()=>{ ALTS_P = null; return null; });           // a miss isn't remembered: try again next time
+  return ALTS_P;
+}
+// the sims' own chance he goes over a line, conditional on playing (from the 5%-step percentiles of all 10,000 sims)
+function simShape(pid, market, l){
+  const q = SIMS?.props?.[pid+"|"+market]?.q; if(!q) return null;
+  if(l < q[0]) return .995; if(l >= q[20]) return .005;
+  for(let i=0;i<20;i++) if(l < q[i+1]) return 1 - (i*5 + 5*(l-q[i])/Math.max(1e-6, q[i+1]-q[i]))/100;
+  return null;
+}
+function shapeAt(prop, l){
+  const s = prop?.pid ? simShape(prop.pid, prop.market, l) : null;
+  if(s!=null) return {p:s, src:"sims"};
+  if(P.pl && prop && P.market===prop.market && P.pl===prop.pl){ const e = altEstimate(l, prop); if(e) return {p:e.po, src:"model"}; }
+  return null;
+}
+// Chance of the over at any line. Calibrated like the board's picks: start from the market's no-vig chance at the main line,
+// move 35% of the way toward the sims (or model), then use the sims' distribution to slide to the alt line.
+function chanceAt(prop, l){
+  const a = shapeAt(prop, l); if(!a) return null;
+  if(!prop || prop.fair==null) return a;
+  const m = shapeAt(prop, prop.line); if(!m) return a;
+  const cl = x => logit(clamp(x, .005, .995));
+  const target = cl(prop.fair) + CAL.model*(cl(m.p) - cl(prop.fair));
+  return {p: clamp(sig(target + cl(a.p) - cl(m.p)), .005, .995), src: a.src};
+}
+// best price per line and side at YOUR books: alt ladders from alts.json plus every book's main line
+function altRungs(prop){
+  const map = new Map(), d = ALTS?.props?.[prop.key];
+  const add = (l, side, price, title) => { if(price==null || !MY_BOOKS.has(title)) return;
+    const r = map.get(l) || {line:l}; if(!r[side] || dec(price) > dec(r[side].price)) r[side] = {price, title}; map.set(l, r); };
+  (d||[]).forEach(([bi, l, o, u])=>{ const t = ALTS.books[bi]; add(l, "over", o, t); add(l, "under", u, t); });
+  (prop.books||[]).forEach(b=>{ add(b.line, "over", b.over, b.title); add(b.line, "under", b.under, b.title); });
+  return {rungs: [...map.values()].sort((a,b)=>a.line-b.line), hasAlts: !!d && d.some(r=>MY_BOOKS.has(ALTS.books[r[0]]) && r[1]!==prop.line)};
+}
+const altEV = (pc, price) => pc*dec(price) - 1;
+// sims and market far apart at the main line (often missed news or a role change): the sims' shape can't be trusted far out
+function altDisagree(prop){ if(prop?.fair==null) return false; const m = shapeAt(prop, prop.line); return !!m && Math.abs(m.p - prop.fair) > .15; }
 function renderLadder(prop){
   const el = $("ladder"), m = MARKETS[P.market];
   if(m.fixed!=null || !prop || prop.market!==P.market){ el.innerHTML = ""; return; }
-  const main = prop.line, step = main >= 40 ? 10 : main >= 15 ? 5 : 1, lines = [];
-  for(let k=-3;k<=3;k++){ const l = main + k*step; if(l > 0) lines.push(l); }
-  if(!lines.includes(P.line)) { lines.push(P.line); lines.sort((a,b)=>a-b); }
+  if(!ALTS && !ALTS_P) ensureAlts().then(()=>{ if(!$("v-player").hidden && curProp()===prop) renderLadder(prop); });
+  const {rungs, hasAlts} = altRungs(prop), main = prop.line;
+  // no alt ladder at your books: fill in lines around the main one, showing fair odds only
+  if(!hasAlts){ const step = main >= 40 ? 10 : main >= 15 ? 5 : 1;
+    for(let k=-3;k<=3;k++){ const l = main + k*step; if(l > 0 && !rungs.some(r=>r.line===l)) rungs.push({line:l}); }
+    rungs.sort((a,b)=>a.line-b.line); }
+  if(!rungs.some(r=>r.line===P.line)){ rungs.push({line:P.line}); rungs.sort((a,b)=>a.line-b.line); }
   const last = P.pl.logs.slice(-10).map(m.get);
-  const rows = lines.map(l=>{ const e = altEstimate(l, prop); if(!e) return "";
-    const hit = last.filter(v=>v>l).length;
-    const po = e.po, pu = 1-po, at = (prop.books||[]).filter(b=>b.line===l && MY_BOOKS.has(b.title));
-    const bo = at.filter(b=>b.over!=null).sort((a,b)=>dec(b.over)-dec(a.over))[0], bu = at.filter(b=>b.under!=null).sort((a,b)=>dec(b.under)-dec(a.under))[0];
-    const evO = bo ? po*dec(bo.over)-1 : null, evU = bu ? pu*dec(bu.under)-1 : null;
-    return `<button class="lr${l===P.line?" on":""}${l===main?" main":""}" data-ll="${l}"><span class="ll">${fmt(l)}<small>${l===main?"main · ":""}<i class="${hit/last.length>=.6?"g":hit/last.length<=.4?"r":""}">${hit}/${last.length}</i></small></span>
-      <span class="lo ${po>=.55?"g":po<=.45?"r":""}">${Math.round(po*100)}%<small>${am(toAm(1/po))}</small></span>
-      <span class="lo ${pu>=.55?"g":pu<=.45?"r":""}">${Math.round(pu*100)}%<small>${am(toAm(1/pu))}</small></span>
-      <span class="lb">${bo ? `<em class="${evO>0?"g":""}">O ${am(bo.over)}</em>` : ""}${bu ? `<em class="${evU>0?"g":""}">U ${am(bu.under)}</em>` : ""}${!bo && !bu ? "—" : ""}</span></button>`; }).join("");
-  el.innerHTML = `<div class="lh"><span>Line</span><span>Over</span><span>Under</span><span>Books</span></div>${rows}
-    ${howTo("Model chance for each line with its fair odds underneath. Under each line: how often he's cleared it in his last 10. Tap a line to chart it. Green book prices pay more than fair.")}`;
+  const rows = rungs.map(r=>{ const c = chanceAt(prop, r.line); return c ? {...r, po:c.p, src:c.src} : null; }).filter(Boolean)
+    .filter(r=>r.line===P.line || r.line===main || (r.po >= .03 && r.po <= .97));
+  // best value per side: highest EV among lines with a sensible chance (none when the sims and market disagree)
+  const best = {}, dis = altDisagree(prop);
+  if(!dis) for(const side of ["over","under"]) for(const r of rows){ const b = r[side]; if(!b) continue; const pc = side==="over" ? r.po : 1-r.po;
+    if(pc < .08 || pc > .95) continue; const ev = altEV(pc, b.price); if(ev > .02 && (!best[side] || ev > best[side].ev)) best[side] = {line:r.line, ev}; }
+  const cell = (r, side) => { const b = r[side], pc = side==="over" ? r.po : 1-r.po;
+    const sd = side==="over" ? "O" : "U", isBest = best[side]?.line===r.line;
+    if(!b) return `<span class="ac none"><b>${Math.round(pc*100)}%</b><small>fair ${am(toAm(1/pc))}</small></span>`;
+    const ev = altEV(pc, b.price), onSlip = SLIP.some(l=>l.key===prop.key && l.side===side && l.line===r.line);
+    return `<button class="ac press${isBest?" best":""}${onSlip?" on":""}" data-altadd="${esc(prop.key)}~${side}~${r.line}~${b.price}~${esc(b.title)}" aria-label="Add ${sd} ${fmt(r.line)} at ${am(b.price)} to slip">
+      <b>${Math.round(pc*100)}%</b><small>${am(b.price)} ${esc(book(b.title))}</small><em class="${ev>0?"g":"r"}">${Math.round(ev*100)>0?"+":""}${Math.round(ev*100)}%</em>${isBest?`<i>Best</i>`:""}</button>`; };
+  const src = rows.some(r=>r.src==="sims") ? "sims" : "model";
+  el.innerHTML = `<h4>${hasAlts ? "Alt lines at your books" : "Lines around the main"}<small>${hasAlts ? `${rows.filter(r=>r.over||r.under).length} lines` : "no alt ladder posted yet"}</small></h4>
+    <div class="alh"><span>Line</span><span>Over</span><span>Under</span></div>
+    ${rows.map(r=>{ const hit = last.filter(v=>v>r.line).length;
+      return `<div class="alr${r.line===P.line?" on":""}${r.line===main?" main":""}"><button class="all press" data-ll="${r.line}">${fmt(r.line)}<small>${r.line===main?"main · ":""}<i class="${hit/last.length>=.6?"g":hit/last.length<=.4?"r":""}">${hit}/${last.length}</i></small></button>${cell(r,"over")}${cell(r,"under")}</div>`; }).join("")}
+    ${dis ? `<p class="altnote">The sims and the books disagree on this player by more than 15 points, often missed news or a new role, so far-off lines aren't marked as value. Check the news first.</p>` : ""}
+    ${howTo(`Each line shows the chance it hits, your books' best price and the value: <b>+8%</b> means about 8 cents profit per dollar over the long run. <b>Best</b> marks the best-value line on each side. Tap a price to add it to your slip; tap the line to chart it. Chances start from the books' no-vig price at the main line, lean a little toward the ${src}, and use the ${src==="sims"?"sims' spread of outcomes":"model's spread of outcomes"} to move up and down the ladder. Far-off lines lean most on that spread, so treat long shots with care.`, "How alt lines are priced")}`;
 }
+// the best alt line per player and side across the slate (sims-based, your books only)
+function bestAlts(){
+  if(!ALTS || !PROPS || !SIMS) return [];
+  const out = [], now = Date.now();
+  PROPS.props.forEach(p=>{ if(!p.pid || MARKETS[p.market]?.fixed!=null || !ALTS.props[p.key] || !SIMS.props[p.pid+"|"+p.market] || (p.kick && Date.parse(p.kick) <= now) || altDisagree(p)) return;
+    const {rungs} = altRungs(p), best = {};
+    for(const r of rungs){ if(r.line===p.line) continue; const c = chanceAt(p, r.line); if(!c || c.src!=="sims") continue;
+      for(const side of ["over","under"]){ const b = r[side]; if(!b) continue; const pc = side==="over" ? c.p : 1-c.p;
+        if(pc < .2 || pc > .92) continue; const ev = altEV(pc, b.price);     // 20%+ only: long shots swing too much to rank
+        if(ev >= .05 && (!best[side] || ev > best[side].ev)) best[side] = {p, side, line:r.line, price:b.price, title:b.title, pc, ev}; } }
+    best.over && out.push(best.over); best.under && out.push(best.under); });
+  return out.sort((a,b)=>b.ev-a.ev).slice(0,10);
+}
+function altRowHTML(x){
+  const p = x.p, sd = x.side==="over" ? "O" : "U";
+  return `<div class="row prow ser" style="--c:${TEAM_COLOR[p.team]||"#3A4E70"}"><button class="row-main press" data-open="${esc(p.key)}" ${p.pl?"":"disabled"}>
+    <span class="who"><b>${teamMark(p.team)}<span class="nmx">${esc(shortName(p.name))}</span></b><span class="l2">vs ${esc(p.opp||"")} · ${MARKETS[p.market].ab} · main ${fmt(p.line)}</span></span>
+    <span class="pk"><b class="sd ${x.side}">${sd} ${fmt(x.line)}</b><small>${am(x.price)} ${esc(book(x.title))}</small></span>
+    <span class="kv"><b class="${x.pc>=.5?"g":"go"}">${Math.round(x.pc*100)}%</b><em class="evb">+${Math.round(x.ev*100)}%</em></span></button></div>`;
+}
+document.addEventListener("click", e => { const a = e.target.closest("[data-altadd]"); if(!a) return;
+  const [key, side, line, price, title] = a.dataset.altadd.split("~"); toggleLeg(key, side, +line, +price, title);
+  const pr = propByKey.get(key); if(pr && !$("v-player").hidden) renderLadder(pr); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-ll]"); if(!b) return; P.line = +b.dataset.ll; renderPlayer(false); });
 const COL_LBL = {score:"Score", edge:"Edge", trend:"Hit %", ev:"EV", kick:"Score", move:"Move"};
 function bwSegHTML(){
@@ -3349,7 +3601,15 @@ function wxLine(label){
   if((c.precip||0) >= 1.5 || ((c.pop||0) >= 70 && (c.precip||0) >= .5)) b.push("rain");
   return b.join(", ");
 }
-const CAL = {model:.35, atdSims:.25, simsGap:.08};   // see the calibration note inside evaluate()
+const CAL = {
+  model: .22,   // default fallback for alt-line shape calibration
+  // Empirically fitted on 2026 graded picks (n=3,676): model only nudges markets where it improved Brier score.
+  // Passing yards, rushing yards, and anytime TD stay anchored to clean market fair odds (0 model override).
+  byMarket: { rec:.22, rec_yds:.28, pass_td:.15, rush_yds:0, pass_yds:0, atd:0, carries:.15, pass_att:.15, rr_yds:.15 },
+  mktOnly: new Set(["pass_yds", "rush_yds", "atd"]),
+  gapWarn: .10,
+  simsGap: .08,
+};
 function evaluate(p){
   const pl = p.pl, mk = p.market, vol = VOL[pl.pos], get = MARKETS[mk].get;
   p.avail = availability(pl);
@@ -3362,10 +3622,14 @@ function evaluate(p){
   const PJ = projFor(p);
   for(const side of ["over","under"]){
     const pk = side==="over" ? p.bestOver : p.bestUnder;
-    if(!pk || pk.price==null) continue;
+    if(!pk || !validPrice(pk.price)) continue;
     const st = hitStats(pl, mk, pk.line, p.opp, side);
     const pImpl = impl(pk.price), sgn = side==="over" ? 1 : -1;
-    const prior = (p.fair!=null && pk.line===p.line) ? (side==="over" ? p.fair : 1-p.fair) : pImpl;
+    // Leave-one-out clean market fair probability at this book's line (falls back to clean consensus fair)
+    const loo = looCleanFair(p, pk.title, side, pk.line, "conservative");
+    const mktP = (loo && loo.n >= 2) ? loo.fair : (p.fair!=null && pk.line===p.line ? (side==="over" ? p.fair : 1-p.fair) : null);
+    const fairN = (loo && loo.n >= 2) ? loo.n : (p.fairN || 0);
+    const prior = mktP ?? pImpl;
     const sh = h => (h.o + M*prior)/(h.n + M);
     const base = .45*sh(st.l10) + .30*sh(st.l5) + .25*sh(st.szn.n>=3 ? st.szn : st.l20);
     const z0 = logit(Math.min(.9, Math.max(.05, base)));
@@ -3388,7 +3652,6 @@ function evaluate(p){
     if(st.streak >= 3){ const d = .03*Math.min(st.streak,7); z += d; add("streak", d, `Cashed ${st.streak} straight`); }
     else { const ms = missRun(pl.logs, get, pk.line, side); if(ms >= 3){ const d = -.03*Math.min(ms,5); z += d; add("streak", d, `Missed ${ms} straight`); } }
     const us = USAGE?.players?.[pl.id];
-    // share of the team's targets/carries is steadier than raw counts (it ignores how many plays the team ran)
     const shIdx = pl.pos==="QB" ? null : TGT_MK.has(mk) ? 2 : CAR_MK.has(mk) ? 3 : (mk==="rr_yds" || mk==="atd") ? (pl.pos==="RB" ? 3 : 2) : null;
     const shr = !PJ && us && shIdx ? shareTrend(us, shIdx) : null;
     if(shr){
@@ -3415,7 +3678,6 @@ function evaluate(p){
     }
     const gs = PJ ? null : scriptFx(p, mk);
     if(gs && Math.abs(gs.d) >= .02){ const d = gs.d*sgn; z += d; add("script", d, gs.txt); }
-    if(side==="under" && mk!=="atd"){ const d = mk==="pass_yds" ? .07 : .04; z += d; add("lean", d, "Unders cash more often league-wide"); }
     if(myInj?.st==="Questionable"){ const d = side==="over" ? -.12 : .06; z += d; add("inj", d, `Questionable${myInj.note ? " ("+myInj.note+")" : ""}`); }
     if(!PJ){ let d = 0; const bits = [];
       if(ti.v >= .08 && tIdx){ d += clamp((1/(1-ti.v)-1)*.6, 0, .25); bits.push(`${ti.names.slice(0,2).join(", ")} out: ${pctTxt(ti.v)} of ${tIdx===2?"targets":"carries"} open`); }
@@ -3425,30 +3687,46 @@ function evaluate(p){
     const wf = PJ ? null : weatherFx(ctx, mk);
     if(wf){ const d = wf.d*sgn; z += d; add("weather", d, wf.txt); }
     z = clamp(z, -3.2, 3.2);
-    // Calibration (fit to graded picks, Oct 2026): the raw model ran ~7 points too confident, and its disagreement with the market
-    // carried only about a third of the signal it claimed (anytime TDs: none). So start from the market's no-vig chance and move
-    // only part of the way toward the model. Anytime TDs lean on the sims instead, also only part of the way.
-    const anchor = (p.fair!=null && pk.line===p.line) ? clamp(prior,.03,.97) : clamp(pImpl-.02,.03,.97), la = logit(anchor);
-    const zRaw = z, sm0 = typeof simSide==="function" ? simSide(p, side, pk.line) : null;
-    if(mk==="atd") z = sm0!=null ? la + CAL.atdSims*(logit(clamp(sm0,.02,.98)) - la) : la;
-    else z = la + CAL.model*(z - la);
-    const pm = sig(z), edge = pm - pImpl, ev = pm*(dec(pk.price)-1) - (1-pm);
-    if(mk!=="atd" && sm0!=null && sm0 <= pm - CAL.simsGap){ add("simsdis", -.07, `Sims see only ${Math.round(sm0*100)}%`); }
+
+    // v3 Market-first calibration: start from clean market fair odds and only apply model weight where it proved value.
+    const anchor = mktP!=null ? clamp(mktP, .03, .97) : clamp(pImpl - .025, .03, .97), la = logit(anchor);
+    const pRaw = sig(z), mktGap = mktP!=null ? Math.abs(pRaw - mktP) : 0;
+    const mktWarn = mktP!=null && mktGap >= CAL.gapWarn;
+    let wM = CAL.byMarket[mk] ?? .15;
+    if(mktWarn) wM *= .5;   // big unexplained disagreements are usually missed injury/role news: shrink toward market
+    z = la + wM*(z - la);
+    const pm = sig(z), edge = pm - pImpl, ev = pm*dec(pk.price) - 1;
+    const mktEV = mktP!=null ? mktP*dec(pk.price) - 1 : null;
+    const evTrend = bookTrend(p, pk.title);
+    const sm0 = typeof simSide==="function" ? simSide(p, side, pk.line) : null;
+    if(mktEV!=null && mktEV >= .02) add("mktev", clamp(mktEV*4, .05, .4), `+${(mktEV*100).toFixed(1)}% vs ${fairN} clean books${evTrend==="lag" ? " (lagging)" : ""}`);
+    if(mktWarn) add("mktwarn", -.10, `Model (${Math.round(pRaw*100)}%) vs market (${Math.round(mktP*100)}%) — check news`);
+    if(mk!=="atd" && sm0!=null && sm0 <= pm - CAL.simsGap) add("simsdis", -.07, `Sims see only ${Math.round(sm0*100)}%`);
     if(Math.abs(edge) >= .02) add("price", edge*3, edge>0 ? `${Math.round(edge*100)} pts of value at ${am(pk.price)}` : `Priced ${Math.round(-edge*100)} pts too short`);
+
     const conf = fx.filter(f=>f.d>=.06).length - fx.filter(f=>f.d<=-.06).length;
-    const score = clamp(Math.round(50 + 650*edge + 40*(pm-.5) + clamp(conf,-3,5)), 1, 99);
+    const evBlend = mktEV!=null ? .65*mktEV + .35*ev : ev;
+    const depthAdj = fairN >= 4 ? 3 : fairN >= 3 ? 1 : fairN < 2 ? -6 : 0;
+    const trendAdj = evTrend==="lag" ? 4 : evTrend==="lead" ? -8 : 0;
+    const warnAdj = (mktWarn ? -10 : 0) + (ev >= .15 ? -6 : 0);
+    const raw = 52 + 460*evBlend + 16*(pm - .5) + depthAdj + trendAdj + warnAdj;
+    const score = clamp(Math.round(raw <= 85 ? raw : 85 + 14*(1 - Math.exp(-(raw-85)/20))), 1, 99);
     let flag = null;
     if(injOut) flag = "injury";
     else if(roleBad) flag = "role";
-    else if(pImpl > .72 || pImpl < .15) flag = "juice";
+    else if(pImpl > .78 || pImpl < .15) flag = "juice";
     else if(pk.line < (MIN_LINE[mk]||0)) flag = "line";
     else if(st.l10.n < 6) flag = "sample";
-    cands.push({side, pk, st, pImpl, pm, edge, ev, flag, fx, conf, score});
+    cands.push({side, pk, st, pImpl, pFair:mktP, pRaw, pm, edge, ev, mktEV, fairN, mktGap, mktWarn, evTrend, flag, fx, conf, score});
   }
   if(!cands.length){ p.ok = false; p.score = null; return; }
-  const okc = cands.filter(c=>!c.flag).sort((a,b)=>b.ev-a.ev);
-  const c = okc[0] || cands.sort((a,b)=>b.edge-a.edge)[0];
-  Object.assign(p, {lean:c.side, pick:c.pk, st:c.st, pImpl:c.pImpl, pModel:c.pm, edge:c.edge, ev:c.ev, flag:c.flag, ok:!c.flag, fx:c.fx, conf:c.conf});
+  const okc = cands.filter(c=>!c.flag).sort((a,b)=>(b.score-a.score) || ((b.mktEV??-1)-(a.mktEV??-1)) || (b.ev-a.ev));
+  const c = okc[0] || cands.sort((a,b)=>b.ev-a.ev)[0];
+  Object.assign(p, {
+    lean:c.side, pick:c.pk, st:c.st, pImpl:c.pImpl, pFair:c.pFair, pRaw:c.pRaw, pModel:c.pm,
+    edge:c.edge, ev:c.ev, mktEV:c.mktEV, fairN:c.fairN, mktGap:c.mktGap, mktWarn:c.mktWarn,
+    evTrend:c.evTrend, flag:c.flag, ok:!c.flag, fx:c.fx, conf:c.conf
+  });
   p.score = p.ok ? c.score : null;
 }
 function whyTags(p, n=3){
@@ -3456,17 +3734,27 @@ function whyTags(p, n=3){
   const good = p.fx.filter(f=>f.d>=.05).sort((a,b)=>b.d-a.d).slice(0,n), bad = p.fx.filter(f=>f.d<=-.07).sort((a,b)=>a.d-b.d).slice(0,1);
   return good.map(f=>`<span class="tag g">${esc(f.txt)}</span>`).join("") + bad.map(f=>`<span class="tag r">${esc(f.txt)}</span>`).join("");
 }
+// Market-first Top plays: only props with a real price edge against 3+ clean books, no fake padding when the board is quiet.
 function topPlays(list){
-  const now = Date.now();   // games already underway can't be bet at the saved price, so they don't make Top plays
-  const pool = list.filter(p=>p.ok && !(p.kick && Date.parse(p.kick) <= now)).sort((a,b)=>b.score-a.score), seen = new Set(), gc = {};
-  const pick = f => { const out = [];
-    for(const p of pool){ const id = p.pid||p.name;
-      if(out.length >= 8) break; if(seen.has(id) || (gc[p.game]||0) >= 3 || !f(p)) continue;
-      seen.add(id); gc[p.game] = (gc[p.game]||0)+1; out.push(p); }
-    return out; };
-  let top = pick(p=>p.edge >= 0 && p.pModel >= .55 && p.conf >= 2);
-  if(top.length < 4) top = top.concat(pick(p=>p.edge > 0 && p.score >= 58)).slice(0,8);
-  return top.sort((a,b)=>b.score-a.score);
+  const now = Date.now();
+  const pool = list.filter(p =>
+    p.ok &&
+    !(p.kick && Date.parse(p.kick) <= now) &&
+    (p.fairN || 0) >= 3 &&
+    p.mktEV != null && p.mktEV >= .02 &&
+    p.ev != null && p.ev >= .025 && p.ev < .18 &&
+    p.pModel >= .22 && p.pModel <= .80 &&
+    !p.mktWarn &&
+    p.evTrend !== "lead"
+  ).sort((a,b)=>(b.score - a.score) || (b.mktEV - a.mktEV));
+  const seen = new Set(), gc = {}, out = [];
+  for(const p of pool){
+    const id = p.pid || p.name;
+    if(out.length >= 8) break;
+    if(seen.has(id) || (gc[p.game]||0) >= 3) continue;
+    seen.add(id); gc[p.game] = (gc[p.game]||0) + 1; out.push(p);
+  }
+  return out;
 }
 function oppOf(p){ const [a,h] = (p.game||"").split(" @ "); return p.team===a ? h : p.team===h ? a : null; }
 
@@ -3516,7 +3804,9 @@ async function load(){
     $("updated").textContent = DATA.demo ? "Demo stats" : "";
     SLIP_RO = true; SLIP = [];
   }
+  window.__PB_READY = true;
   $("loading").remove();
+  computeChanges();
   buildChips();
   updateSlipBadge(false);
   go(PROPS ? S.tab : "board");
@@ -3723,7 +4013,7 @@ function rowHTML(p){
   const mk = MARKETS[p.market], lab = mk?.ab || mk?.label || p.market, inj = injOf(p.pid);
   return `<div class="row prow" data-key="${esc(p.key)}" style="--c:${TEAM_COLOR[p.team]||"#3A4E70"}">
     <button class="row-main press" data-open="${esc(p.key)}" ${p.pl?"":"disabled"}>
-      <span class="who"><b>${teamMark(p.team)}<span class="nmx">${star}${esc(shortName(p.name))}</span>${inj?`<em class="ij">${INJ_SHORT[inj.st]}</em>`:""}</b><span class="l2">${p.opp?`vs ${esc(p.opp)}`:esc(p.team||"")} · ${lab}</span></span>
+      <span class="who"><b>${teamMark(p.team)}<span class="nmx">${star}${esc(shortName(p.name))}</span>${inj?`<em class="ij">${INJ_SHORT[inj.st]}</em>`:""}</b><span class="l2">${CHG?.lines?.has(p.key) ? `<em class="chgw">was ${fmt(CHG.lines.get(p.key))}</em> · ` : ""}${CHG?.inj?.has(p.pid) ? `<em class="chgw">${CHG.inj.get(p.pid).to ? esc(CHG.inj.get(p.pid).to) : "cleared"}</em> · ` : ""}${p.opp?`vs ${esc(p.opp)}`:esc(p.team||"")} · ${lab}</span></span>
       ${pickCol(p)}
       ${statHTML(p)}
       ${sparkHTML(p)}
@@ -3732,15 +4022,20 @@ function rowHTML(p){
 }
 function heroHTML(list){
   const top = topPlays(list);
-  if(!top.length) return "";
-  return `<div class="sec-t"><h2>Top plays</h2><small>Swipe for more</small></div><div class="carousel">` + top.map((p,i)=>{
+  if(!top.length){
+    const evN = EVS.filter(r=>passSlot(r.p) && !r.suspect).length;
+    return `<div class="sec-t"><h2>Top plays</h2><small>Market-verified</small></div>
+      <div class="notop"><div><b>No verified edges right now</b><span>Only prices beating 3+ clean books make Top plays. Nothing is padded when the board is tight.</span></div>${evN ? `<button class="press" data-evgo="1">See +EV (${evN})</button>` : ""}</div>`;
+  }
+  return `<div class="sec-t"><h2>Top plays</h2><small>${top.length} verified · swipe</small></div><div class="carousel">` + top.map((p,i)=>{
     const s = p.st, pk = p.pick, sc = p.score, scc = scCls(sc) || "n", pc = x => { let v = pct(x); if(v==null) return "—"; if(p.lean==="under") v = 100 - v; return `<b class="${v>=60?"g":v<=40?"r":""}">${v}%</b>`; };
+    const mevTxt = p.mktEV!=null ? `+${(p.mktEV*100).toFixed(1)}% vs ${p.fairN} bks` : "";
     return `<button class="hc tk press" data-open="${esc(p.key)}" style="--c:${TEAM_COLOR[p.team]||"#3A4E70"}">
-      <span class="tk-band">${logoImg(p.team,"wm")}<b>#${i+1} · ${esc(p.team||"")}</b>${p.kick?`<span>${until(p.kick)}</span>`:""}</span>
+      <span class="tk-band">${logoImg(p.team,"wm")}<b>#${i+1} · ${esc(p.team||"")}${CHG?.newTop?.has(p.key) ? ` <i class="tknew">New</i>` : ""}</b>${p.kick?`<span>${until(p.kick)}</span>`:""}</span>
       <span class="tk-body">
         <span class="tk-hd"><span class="tk-id"><b class="nm">${esc(p.name)}</b><span class="mk">${MARKETS[p.market].label}${p.opp?` vs ${esc(p.opp)}`:""}</span></span><span class="tk-sc ${scc}">${sc ?? "—"}</span></span>
         <span class="tk-pk"><span class="lean ${p.lean}">${sideTxt(p.market,p.lean,pk?.line ?? p.line)}</span>${pk?`<b>${am(pk.price)}</b>`:""}</span>
-        <span class="tk-st">L10 ${pc(s.l10)} · Season ${pc(s.szn)}</span>
+        <span class="tk-st">${mevTxt ? `<b class="g">${mevTxt}</b> · ` : ""}L10 ${pc(s.l10)}</span>
         <span class="why">${whyTags(p,1)}</span>
       </span>
     </button>`; }).join("") + `</div>`;
@@ -3751,7 +4046,9 @@ function renderBoard(animate){
   const draw = () => {
     const heroSrc = PROPS.props.filter(p=>(!S.market || p.market===S.market) && passSlot(p));
     const q = (S.q||"").trim();
-    $("heroWrap").innerHTML = S.view || S.filters.length || S.side || q ? "" : evBannerHTML() + heroHTML(heroSrc);
+    if(S.view==="chg" && !CHG) S.view = "";
+    $("heroWrap").innerHTML = S.view || S.filters.length || S.side || q ? "" : chgBannerHTML() + evBannerHTML() + heroHTML(heroSrc);
+    if(S.view==="chg"){ $("boardList").innerHTML = chgViewHTML(); return; }
     if(S.view==="ev"){ $("boardList").innerHTML = slotBarHTML() + evListHTML(); return; }
     if(S.view==="pairs"){ const prs = boardPairs();
       $("boardList").innerHTML = slotBarHTML() + `<div class="sec-t"><h2>Correlated pairs</h2><small>${prs.length} pairs</small></div>
@@ -3783,6 +4080,75 @@ document.addEventListener("click", e => {
   const sb = e.target.closest("[data-slot]");
   if(sb){ S.slot = sb.dataset.slot; saveState(); shown = 25; renderBoard(true); }
   if(e.target.closest("[data-thin]")){ S.showAll = !S.showAll; saveState(); shown = 25; S.tab==="games" ? renderGames(false) : renderBoard(false); }
+});
+
+
+/* ---------- player page: jump to a section ---------- */
+const PNAV = [["Pick","#v-player .mcard"],["Chart","#v-player .chartcard"],["Model","#modelCard"],["Books","#books"],["Alt lines","#altCard"],["Trend","#trendCard"],["Splits","#splitCard"],["Matchup","#matchCard"],["Usage","#volCard"],["Log","#log"]];
+const navTargets = () => PNAV.map(([l,q])=>[l, document.querySelector(q)]).filter(([,el])=>el && !el.hidden && el.offsetHeight > 0);
+const navOffset = () => ($("v-player").querySelector(".top")?.offsetHeight || 60) + ($("pNav").offsetHeight || 44) + 8;
+function buildPNav(){
+  const nav = $("pNav"); if(!nav || $("v-player").hidden) return;
+  nav.innerHTML = navTargets().map(([l])=>`<button class="press" data-pnav="${l}">${l}</button>`).join("");
+  nav.style.top = ($("v-player").querySelector(".top")?.offsetHeight || 60) + "px";
+  markPNav();
+}
+function markPNav(){
+  const nav = $("pNav"); if(!nav || $("v-player").hidden) return;
+  const off = navOffset() + 12; let cur = null;
+  for(const [l, el] of navTargets()) if(el.getBoundingClientRect().top <= off) cur = l;
+  nav.querySelectorAll("button").forEach(b=>{ const on = b.dataset.pnav===(cur||"Pick"); if(on !== b.classList.contains("on")){ b.classList.toggle("on", on); if(on) b.scrollIntoView({block:"nearest", inline:"center"}); } });
+}
+let navRaf = 0;
+addEventListener("scroll", () => { if(!navRaf) navRaf = requestAnimationFrame(()=>{ navRaf = 0; markPNav(); }); }, {passive:true});
+document.addEventListener("click", e => { const b = e.target.closest("[data-pnav]"); if(!b) return;
+  const el = navTargets().find(([l])=>l===b.dataset.pnav)?.[1]; if(!el) return;
+  scrollTo({top: el.getBoundingClientRect().top + scrollY - navOffset(), behavior: RM ? "auto" : "smooth"}); });
+
+/* ---------- since your last visit: lines that moved, injury changes, new top plays ---------- */
+let CHG = null;
+function seenSnapshot(){
+  if(!PROPS) return null;
+  const lines = {}; PROPS.props.forEach(p=>{ if(p.line!=null) lines[p.key] = p.line; });
+  const inj = {}; Object.entries(INJ?.players||{}).forEach(([id,x])=>{ inj[id] = x.st; });
+  return {t: Date.now(), lines, inj, top: topPlays(PROPS.props).map(p=>p.key)};
+}
+function saveSeen(){ const sn = seenSnapshot(); if(sn) store.set("pb_seen", sn); }
+function computeChanges(){
+  CHG = null;
+  const prev = store.get("pb_seen"); if(!prev || !PROPS || Date.now() - prev.t < 20*60e3) return;
+  const now = Date.now(), live = p => !p.kick || Date.parse(p.kick) > now;
+  const lines = new Map();
+  PROPS.props.forEach(p=>{ const was = prev.lines?.[p.key]; if(was!=null && p.line!=null && was!==p.line && live(p)) lines.set(p.key, was); });
+  const inj = new Map(), cur = INJ?.players || {};
+  if(prev.inj) for(const id of new Set([...Object.keys(cur), ...Object.keys(prev.inj)])){
+    const a = prev.inj[id] || null, b = cur[id]?.st || null;
+    if(a!==b && (BY_PID.get(id)||[]).some(live)) inj.set(id, {from:a, to:b}); }
+  const newTop = new Set(topPlays(PROPS.props).map(p=>p.key).filter(k=>!(prev.top||[]).includes(k)));
+  if(lines.size || inj.size || newTop.size) CHG = {since: prev.t, lines, inj, newTop};
+}
+addEventListener("pagehide", saveSeen);
+document.addEventListener("visibilitychange", () => { if(document.hidden) saveSeen(); });
+const sinceTxt = t => { const d = new Date(t), today = new Date().toDateString()===d.toDateString();
+  return d.toLocaleString("en-US", today ? {hour:"numeric", minute:"2-digit"} : {weekday:"short", hour:"numeric", minute:"2-digit"}); };
+function chgBannerHTML(){
+  if(!CHG || CHG.hide) return "";
+  const bits = [CHG.lines.size && `${CHG.lines.size} line${CHG.lines.size>1?"s":""} moved`, CHG.inj.size && `${CHG.inj.size} injury update${CHG.inj.size>1?"s":""}`, CHG.newTop.size && `${CHG.newTop.size} new top play${CHG.newTop.size>1?"s":""}`].filter(Boolean);
+  return `<div class="chgban"><button class="chg-go press" data-chg><b>Since you looked at ${sinceTxt(CHG.since)}</b><span>${bits.join(" · ")}</span><i aria-hidden="true">›</i></button><button class="chg-x press" data-chgx aria-label="Dismiss">×</button></div>`;
+}
+function chgViewHTML(){
+  const now = Date.now(), live = p => !p.kick || Date.parse(p.kick) > now;
+  const moved = PROPS.props.filter(p=>CHG.lines.has(p.key)).sort((a,b)=>Math.abs(b.line-CHG.lines.get(b.key))/Math.max(1,b.line) - Math.abs(a.line-CHG.lines.get(a.key))/Math.max(1,a.line));
+  const injP = [...CHG.inj.keys()].map(id=>(BY_PID.get(id)||[]).filter(live).sort((a,b)=>(b.score??-1)-(a.score??-1))[0]).filter(Boolean);
+  const tops = PROPS.props.filter(p=>CHG.newTop.has(p.key));
+  const sec = (title, list, note) => list.length ? `<div class="sec-t"><h2>${title}</h2><small>${note}</small></div><div class="list flat">${list.slice(0,40).map(rowHTML).join("")}</div>` : "";
+  return `<div class="chghead"><div><b>Since ${sinceTxt(CHG.since)}</b><small>What changed while you were away</small></div><button class="chip press" data-chgdone>Back to board</button></div>`
+    + sec("New top plays", tops, `${tops.length}`) + sec("Injury updates", injP, `${injP.length} players`) + sec("Lines that moved", moved, `${moved.length} props`);
+}
+document.addEventListener("click", e => {
+  if(e.target.closest("[data-chgx]")){ if(CHG) CHG.hide = true; renderBoard(false); return; }
+  if(e.target.closest("[data-chg]")){ S.view = "chg"; shown = 25; renderBoard(true); scrollTo({top:0}); return; }
+  if(e.target.closest("[data-chgdone]")){ S.view = ""; if(CHG) CHG.hide = true; renderBoard(true); scrollTo({top:0}); return; }
 });
 
 /* ---------- games ---------- */
@@ -3927,7 +4293,7 @@ function logBet(mode, amt, gotOdds){
 function gradeLeg(L){
   const pl = byId.get(L.pid), mk = MARKETS[L.m];
   if(!pl || !mk) return {res:"pending"};
-  const g = pl.logs.find(g=>g.s*100+g.w > L.af && g.o===L.o);
+  const g = findGameForPick(pl, L);
   if(g){ const v = mk.get(g), x = result(v, L.l); return {v, res: x==="p" ? "push" : (x==="o")===(L.sd==="over") ? "win" : "loss"}; }
   if(Date.now() - Date.parse(L.kick) > 9*864e5) return {res:"void"};   // didn't play: books void the leg
   return {res:"pending"};
@@ -4435,6 +4801,8 @@ function renderSims(animate){
     <div class="sgl">${games.map(gameCardHTML).join("")}</div>
     <div class="sec-t"><h2>Best sim edges</h2><small>sim chance vs price</small></div>
     ${edges.length ? `<div class="colh secolh"><span class="cn">Player</span><span class="cp">Price</span><span class="ck">Sims</span></div><div class="list flat">${edges.map(edgeRowHTML).join("")}</div>` : `<div class="empty">No prices beat the sims by 3+ points right now.</div>`}
+    ${(()=>{ if(!ALTS){ if(!ALTS_P) ensureAlts().then(d=>{ if(d && S.tab==="sims" && $("v-player").hidden && !SIMV.busy) renderSims(false); }); return ""; }
+      const al = bestAlts(); return `<div class="sec-t"><h2>Best alt lines</h2><small>your books · value vs market + sims</small></div>` + (al.length ? `<div class="colh secolh"><span class="cn">Player</span><span class="cp">Alt line</span><span class="ck">Chance</span></div><div class="list flat">${al.map(altRowHTML).join("")}</div>` : `<div class="empty">No alt line at your books is worth 5%+ right now. Books build extra margin into alt ladders, so these are rarer than main-line edges.</div>`); })()}
     ${(()=>{ if(!GL) return ""; const ge = allGameLineEdges().slice(0,8); return `<div class="sec-t"><h2>Game line edges</h2><small>spreads, totals, team totals</small></div>` + (ge.length ? `<div class="colh secolh"><span class="cn">Bet</span><span class="cp">Price</span><span class="ck">Sims</span></div><div class="list flat">${ge.map(x=>glRowHTML(x, true)).join("")}</div>` : `<div class="empty">No game-line edges right now. Spreads and totals are the sharpest markets, so expect only a few a week, usually an alt line or team total where one book is off.</div>`); })()}
     ${pastBoxesHTML()}
     ${howTo("Every game is played 10,000 times as full box scores. Scores are anchored to the Vegas spread and total and scored like real football (touchdowns, field goals, extra points, overtime), so games land on 3s and 7s as often as they really do — that's what makes alt spreads and team totals priceable; each team's pass and run volume bends with the score (trailing teams throw more); targets and carries follow recent shares with injured players removed; yards and touchdowns come from each player's own rates adjusted for the defense. Because every prop comes from the same simulated games, parlays get real joint chances instead of multiplying legs. The sims are being tracked against the main model in Record before they help set scores.", "How the sims work")}
@@ -4482,7 +4850,8 @@ document.addEventListener("click", e => {
 let SLINES = null, SLINES_P = null, BOXK = null;
 function ensureLines(){
   if(SLINES) return Promise.resolve(SLINES);
-  if(!SLINES_P) SLINES_P = getJSON("sim_lines.json").then(d=>(SLINES = d && d.games ? d : {games:{}})).catch(()=>(SLINES = {games:{}}));
+  if(!SLINES_P) SLINES_P = getJSON("sim_lines.json").then(d=>(SLINES = d && d.games ? d : null))
+    .catch(()=>null).then(d=>{ if(!d) SLINES_P = null; return d || {games:{}}; });   // a miss isn't remembered: try again next time
   return SLINES_P;
 }
 const bxStarted = G => !!G?.kick && Date.parse(G.kick) <= Date.now();
@@ -4771,6 +5140,7 @@ function renderPlayer(full){
     drawLog(g, m);
   }
   if(full){ renderMatchup(opp); }
+  if(full) requestAnimationFrame(buildPNav);
   renderUsage(); renderAdv(); renderTeamUsage();
   renderModel(prop);
   renderBooks(prop);
@@ -4812,6 +5182,8 @@ function renderAlt(prop){
   const rs = $("altReset"); rs.hidden = main==null || main===P.line; rs.textContent = main!=null ? `Main line ${fmt(main)}` : "";
   const e = altEstimate(P.line, prop);
   if(!e){ $("altOut").innerHTML = `<p class="altnote">Not enough recent games to estimate this line.</p>`; $("altBk").hidden = true; return; }
+  const ca = prop && prop.market===P.market ? chanceAt(prop, P.line) : null;
+  if(ca) e.po = ca.p;                                  // calibrated: anchored to the market, shaped by the sims
   const pu = 1 - e.po, l10 = e.st.l10;
   $("altOut").innerHTML = `
     <div class="ao"><small>Over ${fmt(P.line)}</small><b class="${e.po>=.55?"g":e.po<=.45?"r":""}">${Math.round(e.po*100)}%</b><em>Fair ${am(toAm(1/e.po))}</em></div>
@@ -4865,26 +5237,36 @@ function renderModel(prop){
   const el = $("modelCard");
   if(!prop || prop.pModel==null){ el.hidden = true; return; }
   const pk = prop.pick, m = prop.market, edgePts = Math.round(prop.edge*100);
+  const mktOnly = CAL.mktOnly.has(m);
+  const mevPct = prop.mktEV!=null ? Math.round(prop.mktEV*1000)/10 : null;
   const msg = prop.ok
-    ? (edgePts>=5 ? `The recent form and matchup point to a hit rate about ${edgePts} points above what this price assumes.`
-      : edgePts>=0 ? "Roughly fairly priced. Nothing stands out here." : "The price already looks better than the recent form supports, so there's no value on this side.")
+    ? (mevPct!=null && mevPct>=2.5 ? `Price beats the clean market by +${mevPct.toFixed(1)}% EV across ${prop.fairN} books${prop.evTrend==="lag" ? " (this book is lagging)" : ""}.`
+      : edgePts>=0 ? "Roughly fairly priced against the clean market. Shop for a better number before betting."
+      : "This price is worse than the clean market's fair odds — pass unless you find a better book.")
     : ({injury:`He's listed as ${myInjTxt(prop)}, so this prop is hidden.`, role:"He doesn't play or touch the ball enough for these numbers to mean much.", juice:"The price already assumes this hits, so there's little to gain even if it does.", line:"The line is too low to be a meaningful prop.", sample:"Not enough recent games to trust."}[prop.flag]);
   el.hidden = false;
   const pj = projFor(prop), lo = pj && distQ(pj.d, .1), hi = pj && distQ(pj.d, .9), mm = pj && prop.fair!=null ? marketMean(pj, prop.line, prop.fair) : null;
+  const holdTxt = prop.hold!=null ? ` · ${(prop.hold*100).toFixed(1)}% hold` : "";
   const rows = [
-    ["Pick", `<span class="lean ${prop.lean}">${sideTxt(m,prop.lean,pk.line)}</span> ${am(pk.price)}`],
-    ["Model vs price", `<span class="${edgePts>=5?"g":edgePts<0?"r":""}">${Math.round(prop.pModel*100)}% vs ${Math.round(prop.pImpl*100)}%</span>`],
+    ["Pick", `<span class="lean ${prop.lean}">${sideTxt(m,prop.lean,pk.line)}</span> ${am(pk.price)} <small class="m">${esc(book(pk.title))}</small>`],
+    prop.pFair!=null && ["Clean market fair", `<span>${Math.round(prop.pFair*100)}% <small class="m">(${prop.fairN} bks${holdTxt})</small></span>`],
+    mevPct!=null && ["Price EV vs market", `<span class="${mevPct>=2?"g":mevPct<0?"r":""}">${mevPct>0?"+":""}${mevPct.toFixed(1)}%</span>`],
+    ["Calibrated vs price", `<span class="${edgePts>=3?"g":edgePts<0?"r":""}">${Math.round(prop.pModel*100)}% vs ${Math.round(prop.pImpl*100)}%</span>`],
+    ["Rating mode", mktOnly ? `<span class="y">Market-only</span>` : `<span class="g">Market + model</span>`],
     pj && ["Projection", fmt(r1(pj.mean))],
     pj && lo!=null && ["Likely range", `${Math.round(lo)} to ${Math.round(hi)}`],
     mm!=null && ["Market expects", fmt(r1(mm))],
-    ["Edge", `<span class="${edgePts>=5?"g":edgePts<0?"r":""}">${edgePts>0?"+":""}${edgePts} pts</span>`],
-    edgePts>0 && ["Good down to", am(walkAway(prop.pModel))],
-    simSide(prop)!=null && ["Sims (10,000 games)", `<span class="${simSide(prop)>=prop.pImpl+.03?"g":simSide(prop)<prop.pImpl?"r":""}">${Math.round(simSide(prop)*100)}%</span>`]
+    prop.ev>0 && ["Good down to", am(walkAway(prop.pModel))],
+    simSide(prop)!=null && ["Sims (SGPs & alts)", `<span class="${simSide(prop)>=prop.pImpl+.03?"g":simSide(prop)<prop.pImpl?"r":""}">${Math.round(simSide(prop)*100)}%</span>`]
   ].filter(Boolean);
-  el.innerHTML = `<h3>Model</h3>
+  const warnBox = prop.mktWarn
+    ? `<div class="mktwarn"><b>Check injury &amp; role news:</b> Our raw projection sees ${Math.round(prop.pRaw*100)}% vs ${Math.round(prop.pFair*100)}% clean market fair (${Math.round(prop.mktGap*100)}-pt gap). Large gaps are usually missed news, not free value.</div>`
+    : "";
+  el.innerHTML = `<h3>Market &amp; Model</h3>
     <div class="mrows">${rows.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
+    ${warnBox}
     <p class="mmsg">${msg}</p>
-    <div class="fxl">${[...(prop.fx||[])].sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).map(f=>`<div class="fx"><span class="fxn">${FACTOR_LABEL[f.k]}</span>
+    <div class="fxl">${[...(prop.fx||[])].sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).map(f=>`<div class="fx"><span class="fxn">${FACTOR_LABEL[f.k] || f.k}</span>
       <span class="fxb"><i class="${f.d>=0?"g":"r"}" style="width:${Math.min(50,Math.abs(f.d)/.5*50).toFixed(1)}%;${f.d>=0?"left:50%":"right:50%"}"></i></span>
       <span class="fxt">${esc(f.txt)}</span></div>`).join("")}</div>`;
 }

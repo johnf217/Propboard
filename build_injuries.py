@@ -1,11 +1,14 @@
 """Writes injuries.json: current game-status designations (Out, Doubtful, Questionable, IR) keyed by the
 same player ids as player_logs.json. Source: ESPN's public injuries feed (free, no key), with the nflverse
-weekly injury report as a fallback."""
+weekly injury report as a fallback. The NFL's official weekly roster (via nflverse) then fills in anyone on
+injured reserve, PUP, NFI or suspended who ESPN's feed leaves out (season-ending IR players drop off it)."""
 import csv, io, json, re, urllib.request
 from datetime import datetime, timezone
 
 ESPN = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries"
 NFLV = "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_{s}.csv"
+ROSTER = "https://github.com/nflverse/nflverse-data/releases/download/weekly_rosters/roster_weekly_{s}.csv"
+RESERVE = {"RES": "IR", "PUP": "IR", "NFI": "IR", "SUS": "Out"}   # roster statuses that mean he can't play this week
 TEAMS = {
  "Arizona Cardinals":"ARI","Atlanta Falcons":"ATL","Baltimore Ravens":"BAL","Buffalo Bills":"BUF",
  "Carolina Panthers":"CAR","Chicago Bears":"CHI","Cincinnati Bengals":"CIN","Cleveland Browns":"CLE",
@@ -63,6 +66,16 @@ def from_nflverse(season):
              "status": x.get("report_status"), "note": x.get("report_primary_injury") or ""}
             for x in data if int(float(x.get("week") or 0)) == wk]
 
+def from_roster(season):
+    """gsis id -> status for players the latest official weekly roster lists as reserve / PUP / NFI / suspended"""
+    with urllib.request.urlopen(ROSTER.format(s=season), timeout=90) as r:
+        data = list(csv.DictReader(io.TextIOWrapper(r, encoding="utf-8")))
+    data = [x for x in data if x.get("game_type", "REG") == "REG" and x.get("week")]
+    if not data: return {}
+    wk = max(int(float(x["week"])) for x in data)
+    return {x["gsis_id"]: RESERVE[x.get("status")] for x in data
+            if int(float(x["week"])) == wk and x.get("gsis_id") and x.get("status") in RESERVE}
+
 def main():
     logs = json.load(open("player_logs.json"))
     players = logs["players"]
@@ -88,6 +101,14 @@ def main():
               or by_name.get((norm(r.get("name")), r.get("team"))) or by_name.get((norm(r.get("name")), None))
         if pid: out["players"][pid] = {"st": st, "note": (r.get("note") or "")[:80]}
     out["listed"] = len(rows)
+    try:   # official roster: catches long-term IR players the injury feeds have dropped
+        added = 0
+        for gid, st in from_roster(logs.get("season") or datetime.now().year).items():
+            if gid in by_id and gid not in out["players"]:
+                out["players"][gid] = {"st": st, "note": "on reserve (official roster)" if st == "IR" else "suspended"}; added += 1
+        print(f"official roster added {added} players on reserve")
+    except Exception as e:
+        print("nflverse roster check failed:", e)
     json.dump(out, open("injuries.json", "w"), separators=(",", ":"))
     print(f"wrote injuries.json from {src}: {len(out['players'])} matched of {len(rows)} listed")
     if rows and not out["players"]:

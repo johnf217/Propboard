@@ -1,5 +1,5 @@
 """
-backtest_sims.py  v4
+backtest_sims.py  v5 (adds player_extras.json, game wind, SEED=n for repeatable runs)
 Replays past weeks through build_sims.py and grades the sims against what actually happened.
 
 For every completed week (2025 week 5 on, plus this season), it:
@@ -36,6 +36,7 @@ from collections import defaultdict
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_sims as B
+if os.environ.get("SEED"): B.rng = np.random.default_rng(int(os.environ["SEED"]))
 
 GAMES_URL = "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv"
 REL = "https://github.com/nflverse/nflverse-data/releases/download"
@@ -97,6 +98,7 @@ def main():
     have = {(g["s"], g["w"]) for p in data["players"] for g in p["logs"]}
     weeks = [w for w in weeks if w in have]
     for p in data["players"]: p["logs"].sort(key=lambda g: (g["s"], g["w"]))
+    B.merge_extras(data)
 
     rows = []        # one per graded player-stat
     gl = []          # one per game
@@ -124,7 +126,8 @@ def main():
         for r in wk:
             label = f'{r["away_team"]} @ {r["home_team"]}'
             props["games"].append({"label": label, "kick": f'{r["gameday"]}T{r["gametime"] or "13:00"}'})
-            try: ctx[label] = {"spread_home": -float(r["spread_line"]), "total": float(r["total_line"])}
+            try: ctx[label] = {"spread_home": -float(r["spread_line"]), "total": float(r["total_line"]),
+                               "dome": r.get("roof") in ("dome", "closed"), "wind": float(r["wind"]) if r.get("wind") not in (None, "", "NA") else 0}
             except ValueError: pass
         for pid, (q, now) in played.items():
             for mk, (k, pos, _) in MARKETS.items():
@@ -177,6 +180,7 @@ def main():
                              "won": int((a > pk["l"]) == side_over), "top": pk.get("top", 0)})
         print(f"{s} week {w:>2}: {len(wk)} games, {sum(1 for r in rows if r['s']==s and r['w']==w)} player stats graded")
 
+    if os.environ.get("BT_ROWS"): json.dump(rows, open(os.environ["BT_ROWS"], "w"))
     report(rows, real, weeks, hindsight, gl)
 
 
@@ -245,7 +249,7 @@ def report(rows, real, weeks, hindsight=False, gl=()):
         for mk in sorted({r["m"] for r in R}):
             S = [r for r in R if r["m"] == mk]; y = [r["won"] for r in S]
             print(f"  {mk:9s} n={len(S):4d}  sims {brier([r['sim'] for r in S], y):.4f}  model {brier([r['pm'] for r in S], y):.4f}")
-    json.dump(out, open("backtest.json", "w"), separators=(",", ":"))
+    json.dump(out, open(os.environ.get("BT_OUT", "backtest.json"), "w"), separators=(",", ":"))
     print("\nwrote backtest.json")
 
 

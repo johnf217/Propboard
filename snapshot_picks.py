@@ -11,10 +11,12 @@ GRAB = """() => {
   return PROPS.props.filter(p=>p.ok && p.pick && p.score!=null && p.kick).map(p=>({
     k: p.key + "|" + p.kick, pid: p.pid, n: p.name, t: p.team, o: p.opp, m: p.market, sd: p.lean,
     l: p.pick.line, pr: p.pick.price, bk: p.pick.title, sc: p.score, pm: Math.round(p.pModel*1000)/1000,
-    ed: Math.round(p.edge*1000)/1000, top: top.has(p.key) ? 1 : 0, kick: p.kick,
+    ed: Math.round(p.edge*1000)/1000, ev: p.ev==null ? null : Math.round(p.ev*1000)/1000,
+    mev: p.mktEV==null ? null : Math.round(p.mktEV*1000)/1000, fn: p.fairN ?? null,
+    top: top.has(p.key) ? 1 : 0, kick: p.kick,
     cl: p.line, cf: p.fair==null ? null : Math.round((p.lean==="over" ? p.fair : 1-p.fair)*1000)/1000,
     af: p.pl.logs.length ? p.pl.logs.at(-1).s*100 + p.pl.logs.at(-1).w : 0,
-    cal: 2, sp: typeof simSide==="function" && simSide(p)!=null ? Math.round(simSide(p)*1000)/1000 : null }));
+    cal: 3, sp: typeof simSide==="function" && simSide(p)!=null ? Math.round(simSide(p)*1000)/1000 : null }));
 }"""
 
 def ts(s):
@@ -37,7 +39,7 @@ def main():
             page = b.new_page(viewport={"width": 390, "height": 844})
             page.route("**/*", lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1") else r.abort())
             page.goto("http://127.0.0.1:8765/index.html")
-            page.wait_for_function("typeof PROPS!=='undefined' && PROPS && PROPS.props && PROPS.props.some(p=>'score' in p)", timeout=60000)
+            page.wait_for_function("window.__PB_READY === true || (typeof PROPS!=='undefined' && PROPS && PROPS.props && PROPS.props.some(p=>'score' in p))", timeout=60000)
             rows = page.evaluate(GRAB)
             b.close()
     finally:

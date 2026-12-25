@@ -137,6 +137,60 @@ def main():
     with open("player_logs.json", "w") as f:
         json.dump(payload, f, separators=(",", ":"))
     print(f"wrote player_logs.json — {len(players)} players")
+    try:
+        write_extras(seasons, df, {p["id"] for p in players})
+    except Exception as e:                       # extras only sharpen the sims; never block the logs
+        print(f"player_extras.json not updated ({e})")
+
+
+def _frame(loader, url):
+    try:
+        import nflreadpy as nfl
+        return getattr(nfl, loader[0])(**loader[1]).to_pandas()
+    except Exception:
+        return pd.read_csv(url, low_memory=False)
+
+
+def write_extras(seasons, stats, keep):
+    """player_extras.json for the sims (the app never loads it): per game, offensive snap share, receiving air yards,
+    and targets / carries inside the opponent's 10. Rows: [season, week, snap share, air yards, inside-10 targets, inside-10 carries]"""
+    base = "https://github.com/nflverse/nflverse-data/releases/download"
+    ex = {}
+    def put(pid, s, w, i, v):
+        if pid in keep: ex.setdefault(pid, {}).setdefault((int(s), int(w)), [None, None, 0, 0])[i] = v
+    # air yards from the weekly stats already loaded
+    if "receiving_air_yards" in stats.columns:
+        for pid, s, w, ay in zip(stats["player_id"], stats["season"], stats["week"], stats["receiving_air_yards"]):
+            if pd.notna(ay): put(pid, s, w, 1, int(round(ay)))
+    # snap share (snap counts use PFR ids; the players table maps them to gsis ids)
+    pl = _frame(("load_players", {}), f"{base}/players/players.csv")
+    pfr = dict(zip(pl["pfr_id"], pl["gsis_id"])) if "pfr_id" in pl.columns else {}
+    for y in seasons:
+        try:
+            sc = _frame(("load_snap_counts", {"seasons": [y]}), f"{base}/snap_counts/snap_counts_{y}.csv")
+        except Exception as e:
+            print(f"no snap counts for {y} ({e})"); continue
+        sc = sc[(sc["game_type"] == "REG") & (sc["offense_snaps"] > 0)]
+        for pf, s, w, pct in zip(sc["pfr_player_id"], sc["season"], sc["week"], sc["offense_pct"]):
+            g = pfr.get(pf)
+            if g: put(g, s, w, 0, round(float(pct), 2))
+    # inside-10 targets and carries from play-by-play
+    cols = ["season_type", "week", "yardline_100", "receiver_player_id", "rusher_player_id", "two_point_attempt", "pass_attempt", "rush_attempt"]
+    for y in seasons:
+        try:
+            pbp = _frame(("load_pbp", {"seasons": [y]}), f"{base}/pbp/play_by_play_{y}.csv.gz")
+        except Exception as e:
+            print(f"no play-by-play for {y} ({e})"); continue
+        pbp = pbp[[c for c in cols if c in pbp.columns]]
+        pbp = pbp[(pbp["season_type"] == "REG") & (pbp["yardline_100"] <= 10) & (pbp["two_point_attempt"] != 1)]
+        for col, flag, i in (("receiver_player_id", "pass_attempt", 2), ("rusher_player_id", "rush_attempt", 3)):
+            q = pbp[(pbp[flag] == 1) & pbp[col].notna()].groupby([col, "week"]).size()
+            for (pid, w), n in q.items():
+                put(pid, y, w, i, int(n))
+    out = {pid: [[s, w] + v for (s, w), v in sorted(d.items())] for pid, d in ex.items()}
+    with open("player_extras.json", "w") as f:
+        json.dump({"seasons": seasons, "players": out}, f, separators=(",", ":"))
+    print(f"wrote player_extras.json — {len(out)} players")
 
 
 if __name__ == "__main__":

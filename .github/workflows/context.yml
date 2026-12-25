@@ -18,7 +18,7 @@ jobs:
         name: Skip if the lines weren't refreshed
         run: |
           if [ "${{ github.event_name }}" = "workflow_run" ] && [ "${{ github.event.workflow_run.conclusion }}" = "success" ]; then
-            python3 -c "import json,datetime as d; u=d.datetime.fromisoformat(json.load(open('props.json'))['updated']); import sys; sys.exit(0 if (d.datetime.now(d.timezone.utc)-u).total_seconds()<1800 else 1)" \
+            python3 -c "import json,datetime as d; u=d.datetime.fromisoformat(json.load(open('props.json'))['updated']); import sys; sys.exit(0 if (d.datetime.now(d.timezone.utc)-u).total_seconds()<5400 else 1)" \
               && echo go=true >> $GITHUB_OUTPUT || echo go=false >> $GITHUB_OUTPUT
           else echo go=true >> $GITHUB_OUTPUT; fi
       - uses: actions/setup-python@v5

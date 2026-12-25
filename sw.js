@@ -2,9 +2,9 @@
    - The app itself opens instantly from the saved copy and quietly saves the newest version in the background.
    - Data files (*.json, from the GitHub repo or this site) always try the network first; with no signal they fall back to the last saved copy,
      marked with an X-PB-Saved header so the app can say it's offline. */
-const CACHE = "pb-v2";   // bump when icons or the manifest change
+const CACHE = "pb-v6";   // bump when icons, shell or scoring change
 const FONTS = "pb-fonts";   // Archivo + Inter from Google Fonts, kept so the app looks right offline
-const SHELL = ["./", "index.html", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
+const SHELL = ["./", "index.html", "nba.html", "manifest.webmanifest", "logo.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -25,15 +25,16 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET" || url.origin !== location.origin) return;   // headshots, logos: browser handles them
   if (url.searchParams.has("check")) return;                            // update checks go straight to the network
   if (url.pathname.endsWith(".json")) { e.respondWith(dataFirst(req, url, e)); return; }
+  if (url.pathname.endsWith("nba.html")) { e.respondWith(appFirst(e, "nba.html")); return; }   // the NBA research page
   if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("index.html")) { e.respondWith(appFirst(e)); return; }
   e.respondWith(caches.match(req).then(r => r || fetch(req)));
 });
 
-async function appFirst(e) {
+async function appFirst(e, page = "index.html") {
   const cache = await caches.open(CACHE);
-  const saved = await cache.match("index.html");
-  const fresh = fetch("index.html", {cache: "no-store"})
-    .then(r => r.ok ? cache.put("index.html", r.clone()).then(() => r) : r).catch(() => null);
+  const saved = await cache.match(page);
+  const fresh = fetch(page, {cache: "no-store"})
+    .then(r => r.ok ? cache.put(page, r.clone()).then(() => r) : r).catch(() => null);
   e.waitUntil(fresh);                                                    // let the background refresh finish on iOS
   return saved || (await fresh) || new Response("Offline and nothing saved yet.", {status: 503});
 }
