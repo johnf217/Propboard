@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script>/* open the league used last: NBA research lives on nba.html */try{ if(localStorage.getItem("pb_league")==="nba" && location.hash!=="#nfl") location.replace("nba.html"); else if(location.hash==="#nfl"){ localStorage.setItem("pb_league","nfl"); history.replaceState(null,"",location.pathname); } }catch(e){}</script>
+<script>/* open the league used last: NBA research lives on nba.html */try{ if(/\/nba\/?$/.test(location.pathname) && location.search!=="?r") location.replace("/nba.html?r"); else if(localStorage.getItem("pb_league")==="nba" && location.hash!=="#nfl") location.replace("nba.html"); else if(location.hash==="#nfl"){ localStorage.setItem("pb_league","nfl"); history.replaceState(null,"",location.pathname); } }catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Inter:wght@400;500;600;700&display=swap">
@@ -1501,7 +1501,7 @@ body.scrolled .top .title.bt{margin-bottom:8px}
       <div class="hact">
         <button class="iconbtn fbtn press" id="searchBtn" aria-label="Search players"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
         <button class="iconbtn fbtn press" id="filterBtn" aria-label="Sort and filters"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
-      </div><div class="league" role="group" aria-label="League"><span aria-current="page">NFL</span><a href="nba.html" class="press" data-league="nba">NBA</a></div></div>
+      </div><div class="league" role="group" aria-label="League"><span aria-current="page">NFL</span><a href="nba.html" class="press" data-league="nba" onclick="event.preventDefault();location.href='nba.html'">NBA</a></div></div>
       <div class="mkwrap"><div class="chips seg2" id="mkChips" role="group" aria-label="Market"></div></div>
       <div class="sbar" id="sbar" hidden><input id="bq" type="search" placeholder="Search any player or team" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search the board"><button id="bqX">Cancel</button></div>
     </div>
@@ -2526,7 +2526,7 @@ async function sharePlay(){
 }
 $("shareBtn").onclick = sharePlay;
 /* ---------- home-screen app: offline support, pull to refresh, update notice ---------- */
-const BUILD = "2026.12.25-4";
+const BUILD = "2026.12.25-5";
 let SAVED_DATA = false, NEW_HTML = null, hiddenAt = 0, lastCheck = 0;
 if("serviceWorker" in navigator && (location.protocol==="https:" || ["localhost","127.0.0.1"].includes(location.hostname))){
   navigator.serviceWorker.register("sw.js").catch(()=>{});

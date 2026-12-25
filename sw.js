@@ -1,8 +1,8 @@
 /* Prop Board offline support.
-   - Shell assets live in a versioned cache (pb-v9); JSON data lives in a separate stable cache (pb-data)
+   - Shell assets live in a versioned cache (pb-v10); JSON data lives in a separate stable cache (pb-data)
      so app upgrades never wipe offline data or touch unrelated origin caches.
    - Optional assets are cached individually so a missing icon/manifest can never block SW installation. */
-const CACHE = "pb-v9";
+const CACHE = "pb-v10";
 const DATA_CACHE = "pb-data";
 const FONTS = "pb-fonts";
 const CORE_SHELL = ["./", "index.html", "nba.html"];
@@ -11,11 +11,17 @@ const OPT_SHELL = ["manifest.webmanifest", "logo.png", "apple-touch-icon.png", "
 self.addEventListener("install", e => {
   e.waitUntil(
     caches.open(CACHE).then(async c => {
-      await c.addAll(CORE_SHELL);
+      await Promise.all(CORE_SHELL.map(async u => {
+        const r = await fetch(u, {cache: "no-store"});
+        if (!r.ok) throw new Error("could not save " + u);
+        await c.put(u, await plain(r));
+      }));
       await Promise.allSettled(OPT_SHELL.map(u => c.add(u)));
     }).then(() => self.skipWaiting())
   );
 });
+// Browsers refuse to open a page from a response that was redirected (Netlify can redirect nba.html to /nba), so save a plain copy.
+async function plain(r) { return r.redirected ? new Response(await r.blob(), {status: 200, headers: {"Content-Type": r.headers.get("Content-Type") || "text/html; charset=utf-8"}}) : r; }
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
@@ -35,7 +41,8 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET" || url.origin !== location.origin) return;
   if (url.searchParams.has("check")) return;
   if (url.pathname.endsWith(".json")) { e.respondWith(dataFirst(req, url, e)); return; }
-  if (url.pathname.endsWith("nba.html")) { e.respondWith(appFirst(e, "nba.html")); return; }
+  if (/\/nba(\.html)?\/?$/.test(url.pathname)) {   // Netlify may shorten nba.html to /nba
+    e.respondWith(appFirst(e, "nba.html")); return; }
   if (req.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("index.html")) { e.respondWith(appFirst(e)); return; }
   e.respondWith(caches.match(req).then(r => r || fetch(req)));
 });
@@ -44,7 +51,7 @@ async function appFirst(e, page = "index.html") {
   const cache = await caches.open(CACHE);
   const saved = await cache.match(page);
   const fresh = fetch(page, {cache: "no-store"})
-    .then(r => r.ok ? cache.put(page, r.clone()).then(() => r) : r).catch(() => null);
+    .then(async r => { if (!r.ok) return r; r = await plain(r); await cache.put(page, r.clone()); return r; }).catch(() => null);
   e.waitUntil(fresh);
   return saved || (await fresh) || new Response("Offline and nothing saved yet.", {status: 503});
 }

@@ -3,3 +3,7 @@
 # skipping them saves 15 credits each. "git diff --quiet" exits 0 (= skip) when none of these files changed.
 [build]
   ignore = "bash netlify-ignore.sh"
+
+# Leave page links alone. Shortening nba.html to /nba is what broke the NBA button.
+[build.processing.html]
+  pretty_urls = false
