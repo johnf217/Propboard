@@ -146,8 +146,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .ij.q{background:rgba(255,201,60,.18);color:var(--post)}
 .pk{text-align:right;font-variant-numeric:tabular-nums}
 .pk b{display:block;font-size:13.5px;font-weight:800}
-.pk b.over{color:var(--over)} .pk b.under{color:var(--under)}
+.pk b.over{color:var(--over)} .pk b.under{color:var(--under)} .pk b.flat{color:var(--text)}
 .pk small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.verdict{padding:11px 12px;border-radius:13px;background:var(--surface2);border:1px solid var(--bd);margin-bottom:11px;border-left:4px solid var(--muted)}
+.verdict.play{border-left-color:var(--over);background:rgba(34,227,155,.07)}
+.verdict.lean{border-left-color:var(--blue);background:rgba(110,168,255,.07)}
+.verdict-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.verdict-hd b{font-family:var(--cond);font-weight:900;font-size:16px;letter-spacing:.2px;text-transform:uppercase}
+.verdict-why{margin:7px 0 0;padding-left:16px;font-size:12.5px;line-height:1.48;color:#D5DEEE}
+.verdict-why li{margin:4px 0}
+.verdict-why li b{color:var(--text)}
+.hc-why{display:block;margin-top:5px;font-size:11.5px;color:#C9D3E3;line-height:1.35}
 .kv{text-align:right;font-variant-numeric:tabular-nums}
 .kv b{display:block;font-family:var(--cond);font-weight:900;font-size:18px}
 .kv small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase}
@@ -313,7 +322,7 @@ table.sp td:first-child{font-weight:700}
 
 <script>
 "use strict";
-const BUILD = "nba-2026.12.26-thor";
+const BUILD = "nba-2026.12.26-2";
 const DATA_BASE = "https://raw.githubusercontent.com/johnf217/propboard/main/";
 try{ localStorage.setItem("pb_league", "nba"); }catch{}
 
@@ -367,12 +376,34 @@ const validPrice = a => typeof a === "number" && isFinite(a) && Math.abs(a) >= 1
 const validLine = x => typeof x === "number" && isFinite(x) && x > 0;
 const holdOf = (o, u) => 1 - 1/(impl(o) + impl(u));
 const validTwoSided = (o, u) => validPrice(o) && validPrice(u) && holdOf(o, u) >= -0.03 && holdOf(o, u) <= 0.12;
-function bookWeight(t){
+function bookFamily(t){
+  const s = (t||"").toLowerCase().trim();
+  if(/^(bet99|elabet|7bet|sportzino)$/.test(s)) return "altenar_clone";
+  if(/^(betrivers|betparx|unibet|bally bet)$/.test(s)) return "kambi";
+  if(/^(draftkings|courtside)$/.test(s)) return "dk_feed";
+  if(/^(heritage sports|jazz sports)$/.test(s)) return "heritage_feed";
+  if(/^(bovada|betonline)/.test(s)) return "bovada_feed";
+  return s;
+}
+function bookWeight(t, hold = null){
   const s = (t||"").toLowerCase();
-  if(/pinnacle|circa/.test(s)) return 3;
-  if(/fanduel|caesars|william hill|draftkings|novig|polymarket|kalshi/.test(s)) return 2;
-  if(/prophet/.test(s)) return 1.5;
-  return 1;
+  let w = 1;
+  if(/pinnacle|circa/.test(s)) w = 3;
+  else if(/fanduel|caesars|william hill|draftkings|novig|polymarket|kalshi|prophetx|prophet/.test(s)) w = 2;
+  // Down-weight high-hold (>7.5%) offshore/recreational feeds so sharp books anchor the fair line
+  if(hold != null && hold > 0.075 && w <= 1) w = 0.5;
+  return w;
+}
+function dedupBooksByFamily(list){
+  const best = new Map();
+  for(const b of list){
+    const fam = bookFamily(b.title);
+    const h = validTwoSided(b.over, b.under) ? holdOf(b.over, b.under) : 1;
+    const w = bookWeight(b.title, h);
+    const prev = best.get(fam);
+    if(!prev || w > prev.w || (w === prev.w && h < prev.h)) best.set(fam, {b, w, h});
+  }
+  return [...best.values()].map(x=>x.b);
 }
 function powerOver(o, u){
   const a = impl(o), b = impl(u);
@@ -565,14 +596,17 @@ function lineMove(p){
   return null;
 }
 // Single source of truth for quote evaluation across Board, +EV, Player Page, and Slip
+// Deduplicates white-label clone feeds (e.g. Bet99/Elabet/7Bet/Sportzino, Kambi mirrors) so compN = true independent feeds
 function evalQuote(p, excludeTitle, side, line, price, mode = EVOPT.method){
   if(!validPrice(price) || !validLine(line)) return null;
-  const pool = p.allBooks.filter(b=>b.title!==excludeTitle && b.line===line && validTwoSided(b.over, b.under));
+  const exFam = bookFamily(excludeTitle);
+  const rawPool = p.allBooks.filter(b=>bookFamily(b.title)!==exFam && b.line===line && validTwoSided(b.over, b.under));
+  const pool = dedupBooksByFamily(rawPool);
   if(!pool.length) return null;
   let w = 0, s = 0, hs = 0;
   pool.forEach(x=>{
-    const k = bookWeight(x.title), f = fairOver(x.over, x.under, mode);
-    w += k; s += k*(side==="over" ? f.lo : 1 - f.hi); hs += holdOf(x.over, x.under);
+    const h = holdOf(x.over, x.under), k = bookWeight(x.title, h), f = fairOver(x.over, x.under, mode);
+    w += k; s += k*(side==="over" ? f.lo : 1 - f.hi); hs += h;
   });
   const fair = s/w, ev = fair*dec(price) - 1, hold = hs/pool.length;
   const trend = bookTrend(p, excludeTitle);
@@ -618,16 +652,16 @@ function buildNBAProps(){
     }
     if(!allBooks.length) continue;
 
-    // Inclusive clean market consensus (labeled separately from independent comparison depth!)
-    const twoAll = allBooks.filter(b=>validTwoSided(b.over, b.under));
-    const linePool = twoAll.length ? twoAll : allBooks;
+    // Inclusive clean market consensus (deduplicated by odds-provider family so clone feeds count once)
+    const twoAll = dedupBooksByFamily(allBooks.filter(b=>validTwoSided(b.over, b.under)));
+    const linePool = twoAll.length ? twoAll : dedupBooksByFamily(allBooks);
     const sortedLines = linePool.map(b=>b.line).sort((a,b)=>a-b);
     const cons = sortedLines[Math.floor((sortedLines.length - 1)/2)];
     const cleanAt = twoAll.filter(b=>b.line === cons);
     let fair = null, hold = null;
     if(cleanAt.length){
       let w = 0, s = 0, hs = [];
-      cleanAt.forEach(x=>{ const k = bookWeight(x.title); w += k; s += k*powerOver(x.over, x.under); hs.push(holdOf(x.over, x.under)); });
+      cleanAt.forEach(x=>{ const h = holdOf(x.over, x.under), k = bookWeight(x.title, h); w += k; s += k*powerOver(x.over, x.under); hs.push(h); });
       fair = Math.round(s/w * 10000)/10000;
       hold = median(hs);
     }
@@ -876,11 +910,11 @@ function playerAvgs(p, n=10){
 }
 
 /* ---------- state & routing ---------- */
-const S = Object.assign({tab:"board", mk:"", game:"", sort:"score", q:"", stat:"pts", range:"l10", recScope:"top", shown:30, evShown:50, activePropKey:"", lines:{}, f:{}}, store.get("nba_view2")||{});
+const S = Object.assign({tab:"board", mk:"", game:"", sort:"score", evOnly:false, q:"", stat:"pts", range:"l10", recScope:"top", shown:30, evShown:50, activePropKey:"", lines:{}, f:{}}, store.get("nba_view2")||{});
 S.f = {}; S.lines = S.lines || {}; S.evShown = 50;
 function saveState(){
   const lines = Object.fromEntries(Object.entries(S.lines).slice(-200)); S.lines = lines;
-  store.set("nba_view2", {tab:S.tab, mk:S.mk, sort:S.sort, stat:S.stat, range:S.range, recScope:S.recScope, lines});
+  store.set("nba_view2", {tab:S.tab, mk:S.mk, sort:S.sort, evOnly:!!S.evOnly, stat:S.stat, range:S.range, recScope:S.recScope, lines});
 }
 function go(h){ if(location.hash !== h) location.hash = h; else render(); }
 window.addEventListener("hashchange", ()=>{ render(); window.scrollTo(0,0); });
@@ -936,33 +970,55 @@ function thorBadgeTags(p, side){
   }
   return out;
 }
+function propVerdict(p){
+  const ev = p.mktEV, hasEdge = ev != null && ev >= 0.02 && p.compN >= 3 && p.evTrend !== "lead";
+  const thinLean = !hasEdge && ev != null && ev >= 0;
+  const mktFav = p.fair == null ? null : (p.fair >= 0.5 ? {side:"over", prob:p.fair} : {side:"under", prob:1-p.fair});
+  return {hasEdge, thinLean, mktFav};
+}
 function propRowHTML(p){
-  const pk = p.pick, mv = lineMove(p);
-  // Exact quote EV match (never borrows EV from a different sportsbook or line)
+  const pk = p.pick, mv = lineMove(p), vd = propVerdict(p);
   const eb = pk ? EV_QUOTE.get(`${p.propKey}|${p.lean}|${pk.line}|${pk.title}`) : null;
+  // Cap tags at 3 highest-signal items so rows stay clean and scannable
   const tags = [
     p.evTrend==="lag" ? `<em class="lag">Lagging</em>` : "",
     ...thorBadgeTags(p, p.lean || "over"),
     p.b2b ? `<em class="warn">B2B</em>` : "",
     p.blowout ? `<em class="warn">Blowout ${p.sp>0?"+":""}${fmt(p.sp)}</em>` : "",
     mv ? `<em>${mv.dir>0?"▲":"▼"}${mv.txt}</em>` : "",
-  ].filter(Boolean).join("");
-  let kvTop = p.score ?? "—", kvCls = p.score>=70?"g":p.score>=55?"y":"m", kvSub = "";
+  ].filter(Boolean).slice(0, 3).join("");
+
+  // Plain-English decision subline: tells you fair probability + expected minutes at a glance
+  const fairTxt = vd.hasEdge || vd.thinLean
+    ? `${Math.round((p.pFair||0)*100)}% fair`
+    : (vd.mktFav ? `Mkt ${vd.mktFav.side==="over"?"O":"U"} ${Math.round(vd.mktFav.prob*100)}%` : "");
+  const minTxt = p.thor?.exp != null ? `${f1(p.thor.exp)}m` : "";
+  const l2Parts = [`${esc(p.team)}${p.opp?` vs ${esc(p.opp)}`:""}`, SK[p.m].ab, fairTxt, minTxt].filter(Boolean);
+
+  // Price styling: only highlight Over/Under in bright green/red when there is actual positive EV
+  const pkCls = !pk ? "" : (vd.hasEdge || vd.thinLean) ? (p.lean || "") : "flat";
+  let kvTop = "—", kvCls = "m", kvSub = "";
   if(S.sort==="ev"){
-    const ev = p.mktEV; kvTop = ev==null ? "—" : (ev>=0?"+":"") + (ev*100).toFixed(1) + "%";
+    const ev = p.mktEV; kvTop = ev==null ? "—" : (ev>=0?"+":"−") + Math.abs(ev*100).toFixed(1) + "%";
     kvCls = ev!=null && ev>=.02 ? "g" : ev!=null && ev<0 ? "r" : "m";
   } else if(S.sort==="hit"){
     const h = p.l10 && p.l10.n ? Math.round(p.l10.o/p.l10.n*100) : null;
     kvTop = h==null ? "—" : h + "%"; kvCls = h>=60?"g":h<=40?"r":"";
-  } else if(eb && eb.ev >= .02){
-    kvSub = `<em>+${(eb.ev*100).toFixed(1)}% EV</em>`;
+  } else {
+    if(vd.hasEdge){
+      kvTop = p.score; kvCls = "g"; kvSub = `<em>+${(p.mktEV*100).toFixed(1)}% EV</em>`;
+    } else if(vd.thinLean){
+      kvTop = p.score; kvCls = "b"; kvSub = `<small>+${(p.mktEV*100).toFixed(1)}%</small>`;
+    } else {
+      kvTop = "Pass"; kvCls = "m"; kvSub = p.mktEV!=null ? `<small>${(p.mktEV*100).toFixed(1)}%</small>` : "";
+    }
   }
   const openAttr = p.pid ? `data-open="${esc(p.propKey)}"` : `disabled`;
   return `<div class="prow" style="--c:${teamColor(p.team)}"><button class="prow-main press" ${openAttr}>
     <span class="who"><b><span class="dot" style="background:${teamColor(p.team)}"></span>${esc(shortName(p.n))}${injBadge(p.pid, p.tip)}</b>
-      <span class="l2">${esc(p.team)}${p.opp?` vs ${esc(p.opp)}`:""} · ${SK[p.m].ab}${p.compN?` · ${p.compN} bks`:""}${p.thor?.exp!=null?` · ${f1(p.thor.exp)}m`:""}</span>${tags?`<span class="evt">${tags}</span>`:""}</span>
-    <span class="pk"><b class="${p.lean||""}">${pk ? sideTxt(p.m, p.lean, pk.line) : fmt(p.line)}</b><small>${pk ? `${am(pk.price)} ${esc(bookShort(pk.title))}` : "Not at your books"}</small></span>
-    <span class="kv"><b class="${kvCls}">${kvTop}</b>${kvSub}</span>
+      <span class="l2">${l2Parts.join(" · ")}</span>${tags?`<span class="evt">${tags}</span>`:""}</span>
+    <span class="pk"><b class="${pkCls}">${pk ? sideTxt(p.m, p.lean, pk.line) : fmt(p.line)}</b><small>${pk ? `${am(pk.price)} ${esc(bookShort(pk.title))}` : "Not at your books"}</small></span>
+    <span class="kv"><b class="${kvCls}"${kvTop==="Pass"?` style="font-size:13.5px"`:""}>${kvTop}</b>${kvSub}</span>
     ${sparkSVG(p)}
   </button></div>`;
 }
@@ -978,19 +1034,25 @@ function heroNBAHTML(src){
   return `<div class="sec"><h2>Top plays</h2><div style="display:flex;align-items:center;gap:8px"><small>${top.length} verified</small>${riskBtn}</div></div>
     <div class="carousel">${top.map((p,i)=>{
       const tf = thorFlagsFor(p, p.lean);
+      const needs = Math.round(impl(p.pick.price)*100), fairP = Math.round(p.pFair*100);
+      const whyBits = [
+        `${fairP}% fair vs ${needs}% implied`,
+        p.evTrend==="lag" ? "book lagging" : "",
+        tf.tp?.exp!=null ? `Exp ${f1(tf.tp.exp)}m${tf.delta!=null&&Math.abs(tf.delta)>=2?` (${tf.delta>0?"+":""}${f1(tf.delta)})`:""}` : "",
+      ].filter(Boolean).join(" · ");
       const htags = [
         tf.highRisk ? `<em class="bad">High min risk</em>` : tf.medRisk && p.lean==="over" ? `<em class="warn">Med min risk</em>` : "",
         tf.unsub.length ? `<em class="warn">Report pending</em>` : "",
         tf.boHigh ? `<em class="warn">Blowout ${Math.round(tf.boProb*100)}%</em>` : "",
-        tf.tp?.exp != null ? `<em class="${tf.minBoost?"good":tf.minDrop?"warn":""}">Exp ${f1(tf.tp.exp)}m${tf.delta!=null&&Math.abs(tf.delta)>=2?` (${tf.delta>0?"+":""}${f1(tf.delta)})`:""}</em>` : "",
         tf.muVal != null && tf.muVal >= 1.07 ? `<em class="good">Soft def ${tf.muVal.toFixed(2)}</em>` : tf.muVal != null && tf.muVal <= 0.93 ? `<em class="bad">Tough def ${tf.muVal.toFixed(2)}</em>` : "",
-      ].filter(Boolean).join("");
+      ].filter(Boolean).slice(0, 3).join("");
       return `<button class="hc press" data-open="${esc(p.propKey)}" style="--c:${teamColor(p.team)}">
       <div class="hc-top"><span>#${i+1} · ${esc(p.team)}</span><span>${esc(until(p.tip))}</span></div>
       <div class="hc-body">
         <div class="hc-hd"><div><span class="hc-nm">${esc(p.n)}</span><span class="hc-mk">${SK[p.m].l}${p.opp?` vs ${esc(p.opp)}`:""}</span></div><span class="hc-sc">${p.score}</span></div>
         <div class="hc-pk"><span class="${p.lean==="over"?"g":"r"}">${sideTxt(p.m, p.lean, p.pick.line)}</span><b>${am(p.pick.price)} ${esc(bookShort(p.pick.title))}</b></div>
-        <span class="hc-st"><b class="g">+${(p.mktEV*100).toFixed(1)}% vs ${p.compN} bks</b>${p.l10?` · L10 ${Math.round(p.l10.o/p.l10.n*100)}%`:""}</span>
+        <span class="hc-st"><b class="g">+${(p.mktEV*100).toFixed(1)}% EV</b> vs ${p.compN} feeds${p.l10?` · L10 ${Math.round(p.l10.o/p.l10.n*100)}%`:""}</span>
+        <span class="hc-why">${esc(whyBits)}</span>
         ${htags ? `<div class="hc-tags">${htags}</div>` : ""}
       </div></button>`;
     }).join("")}</div>`;
@@ -1003,6 +1065,7 @@ function boardBodyHTML(){
   const filt = upcomingProps.filter(p =>
     (!S.mk || p.m===S.mk) &&
     (!S.game || p.g===S.game) &&
+    (!S.evOnly || (p.mktEV != null && p.mktEV >= 0.02 && p.compN >= 3)) &&
     (!q || norm(p.n).includes(norm(q)) || (p.team||"").toLowerCase().includes(q) || (p.opp||"").toLowerCase().includes(q))
   );
   filt.sort((a,b)=>{
@@ -1012,7 +1075,7 @@ function boardBodyHTML(){
     return (b.score??-1) - (a.score??-1) || (b.mktEV??-9) - (a.mktEV??-9);
   });
   const evN = EVS.filter(r=>!r.suspect && isUpcoming(r.p.tip) && (!S.mk || r.p.m===S.mk) && (!S.game || r.p.g===S.game)).length;
-  const evBan = evN ? `<button class="evban press" data-tab="ev"><b>${evN} verified price${evN>1?"s":""} beat the market</b><span>Clean no-vig fair line from ${EVOPT.minBooks}+ independent books</span><i>›</i></button>` : "";
+  const evBan = evN ? `<button class="evban press" data-tab="ev"><b>${evN} verified price${evN>1?"s":""} beat the market</b><span>Clean no-vig fair line from ${EVOPT.minBooks}+ independent book feeds</span><i>›</i></button>` : "";
   const heroSrc = upcomingProps.filter(p=>(!S.mk || p.m===S.mk) && (!S.game || p.g===S.game));
   const pHits = q.length >= 2 ? D.players.filter(p=>norm(p.n).includes(norm(q))).slice(0,5) : [];
 
@@ -1020,13 +1083,13 @@ function boardBodyHTML(){
     (!q ? evBan + heroNBAHTML(heroSrc) : "") +
     (mksPresent.length ? `<div class="chips" style="margin-top:6px">${[["","All"],...mksPresent.map(k=>[k,SK[k].ab])].map(([k,l])=>`<button class="chip press${S.mk===k?" on":""}" data-mk="${k}">${l}</button>`).join("")}</div>` : "") +
     (gamesPresent.length > 1 ? `<div class="chips" style="margin-top:6px">${[["","All games"],...gamesPresent.map(g=>[g,g])].map(([g,l])=>`<button class="chip press${S.game===g?" on":""}" data-gm="${esc(g)}">${esc(l)}</button>`).join("")}</div>` : "") +
-    `<div class="ctlbar"><small class="m">${filt.length} upcoming props</small>
-      <div class="mini">${[["score","Score"],["ev","EV"],["hit","L10"],["tip","Tip"]].map(([v,l])=>`<button data-sort="${v}" aria-pressed="${S.sort===v}">${l}</button>`).join("")}</div></div>` +
+    `<div class="ctlbar"><div style="display:flex;align-items:center;gap:8px"><small class="m">${filt.length} upcoming</small><button class="chip press${S.evOnly?" on":""}" data-evonly="1" style="min-height:28px;font-size:11.5px;padding:0 10px">+EV only</button></div>
+      <div class="mini">${[["score","Edge"],["ev","EV"],["hit","L10"],["tip","Tip"]].map(([v,l])=>`<button data-sort="${v}" aria-pressed="${S.sort===v}">${l}</button>`).join("")}</div></div>` +
     (filt.length
-      ? `<div class="pcolh"><span>Player</span><span>Best pick</span><span>${S.sort==="ev"?"EV":S.sort==="hit"?"L10":"Score"}</span><span>Last 10</span></div>
+      ? `<div class="pcolh"><span>Player</span><span>Best price</span><span>${S.sort==="ev"?"EV":S.sort==="hit"?"L10":"Edge"}</span><span>Last 10</span></div>
          <div class="plist">${filt.slice(0, S.shown).map(propRowHTML).join("")}</div>
          ${filt.length > S.shown ? `<button class="more press" id="moreBtn">Show ${Math.min(30, filt.length - S.shown)} more</button>` : ""}`
-      : `<div class="empty">${PROPS_RAW ? "No upcoming props match these filters right now." : "No NBA props loaded yet. Run Update NBA in GitHub Actions."}</div>`);
+      : `<div class="empty">${S.evOnly ? "No +2% EV NBA props match your filters right now. Tap <b>+EV only</b> off to browse all upcoming lines." : PROPS_RAW ? "No upcoming props match these filters right now." : "No NBA props loaded yet. Run Update NBA in GitHub Actions."}</div>`);
 }
 function renderBoard(){
   setNav("board");
@@ -1048,11 +1111,12 @@ function evRowHTML(r){
     ...thorBadgeTags(p, r.side),
     p.b2b ? `<em class="warn">B2B</em>` : "",
     p.blowout ? `<em class="warn">Blowout ${p.sp>0?"+":""}${fmt(p.sp)}</em>` : "",
-  ].filter(Boolean).join("");
+  ].filter(Boolean).slice(0, 3).join("");
   const ev = r.ev*100, evTxt = "+" + (ev >= 10 ? Math.round(ev) : ev.toFixed(1)) + "%";
+  const fairPct = Math.round(r.fair*100), needPct = Math.round(impl(r.price)*100);
   return `<div class="prow evr" style="--c:${teamColor(p.team)}"><button class="prow-main press" data-open="${esc(p.propKey)}">
     <span class="who"><b><span class="dot" style="background:${teamColor(p.team)}"></span>${esc(shortName(p.n))}${injBadge(p.pid, p.tip)}</b>
-      <span class="l2">${esc(p.team)} vs ${esc(p.opp||"")} · ${SK[p.m].ab} · ${r.compN} indep. bks${p.thor?.exp!=null?` · ${f1(p.thor.exp)}m`:""}</span>${tags?`<span class="evt">${tags}</span>`:""}</span>
+      <span class="l2">${esc(p.team)} vs ${esc(p.opp||"")} · ${SK[p.m].ab} · ${fairPct}% fair vs ${needPct}% · ${r.compN} feeds${p.thor?.exp!=null?` · ${f1(p.thor.exp)}m`:""}</span>${tags?`<span class="evt">${tags}</span>`:""}</span>
     <span class="pk"><b class="${r.side}">${sideTxt(p.m, r.side, r.line)}</b><small>${am(r.price)} ${esc(bookShort(r.book))}</small><small>fair ${am(toAm(1/r.fair))}</small></span>
     <span class="kv"><b class="g">${evTxt}</b></span>
   </button><button class="evadd press${onSlip?" on":""}" data-evadd="${esc(p.propKey)}~${r.side}~${r.line}~${r.price}~${esc(r.book)}" aria-label="Toggle slip">${onSlip?"✓":"+"}</button></div>`;
@@ -1422,7 +1486,7 @@ function renderPlayer(p){
   const F = S.f, nF = ["ha","role","rest","wo","min"].filter(x=>F[x]).length;
   const playerPropMks = new Set((PROPS_BY_PID.get(p.id)||[]).filter(x=>isUpcoming(x.tip)).map(x=>x.m));
 
-  // Live Market Card (uses unified evalQuote so EV agrees 100% with +EV tab and Slip!)
+  // Plain-English Decision Summary + Live Market Card (uses unified evalQuote so EV agrees 100% with +EV tab and Slip!)
   let marketCard = "";
   if(prop){
     const bo = prop.bestOver, bu = prop.bestUnder, mv = lineMove(prop), up = isUpcoming(prop.tip);
@@ -1433,23 +1497,78 @@ function renderPlayer(p){
     const evO = qO && qO.compN >= 2 ? qO.ev*100 : null;
     const evU = qU && qU.compN >= 2 ? qU.ev*100 : null;
     const tf = thorFlagsFor(prop, prop.lean || "over");
+    const vd = propVerdict(prop);
+
+    // Build clear plain-English verdict & 3 "Why" bullets
+    const pk = prop.pick, sideWord = prop.lean==="over" ? "Over" : "Under";
+    let vCls = "", vTitle = "Pass — no edge right now", vSub = "";
+    if(!up){
+      vTitle = "Game started"; vSub = "Pre-tip snapshot only";
+    } else if(vd.hasEdge && pk){
+      vCls = "play"; vTitle = `Play: ${sideTxt(k, prop.lean, pk.line)} (${am(pk.price)} ${bookShort(pk.title)})`;
+      vSub = `<span class="tag g">+${(prop.mktEV*100).toFixed(1)}% EV</span>`;
+    } else if(vd.thinLean && pk){
+      vCls = "lean"; vTitle = `Slight lean: ${sideTxt(k, prop.lean, pk.line)} (${am(pk.price)} ${bookShort(pk.title)})`;
+      vSub = `<span class="tag b">+${(prop.mktEV*100).toFixed(1)}% EV</span>`;
+    } else if(pk){
+      vSub = `<span class="tag">${prop.mktEV!=null?(prop.mktEV*100).toFixed(1)+"% EV":"No edge"}</span>`;
+    }
+
+    const whyBullets = [];
+    // Bullet 1: Market price vs fair odds (explains clearly when favorite side != best-price side!)
+    if(pk && prop.pFair != null){
+      const fairPct = Math.round(prop.pFair*100), needPct = Math.round(impl(pk.price)*100);
+      const fairAm = am(toAm(1/prop.pFair));
+      if(vd.hasEdge || vd.thinLean){
+        whyBullets.push(`<b>Price beats fair odds:</b> ${esc(pk.title)} pays ${am(pk.price)} (needs ${needPct}% to break even), while ${prop.compN} independent feeds put ${sideWord} ${fmt(pk.line)} at <b>${fairPct}% fair (${fairAm})</b>${prop.evTrend==="lag"?" — and this book is lagging recent moves":""}.`);
+      } else if(vd.mktFav && vd.mktFav.side !== prop.lean){
+        const favWord = vd.mktFav.side==="over" ? "Over" : "Under";
+        whyBullets.push(`<b>Market vs. price:</b> Sharp feeds favor <b>${favWord} ${fmt(prop.line)} (${Math.round(vd.mktFav.prob*100)}% fair)</b>, but books charge heavy juice on the ${favWord}. ${sideWord} ${fmt(pk.line)} (${am(pk.price)}) has less vig (${fairPct}% fair vs ${needPct}% needed), though neither side is +EV.`);
+      } else {
+        whyBullets.push(`<b>Too much vig:</b> ${prop.compN} independent feeds put ${sideWord} ${fmt(pk.line)} at <b>${fairPct}% fair (${fairAm})</b>, while ${esc(pk.title)}'s ${am(pk.price)} requires ${needPct}% to break even.`);
+      }
+    }
+    // Bullet 2: Minutes & role context (Thor + recent minutes trend)
+    if(tf.tp?.exp != null){
+      const bits = [];
+      if(tf.delta != null && Math.abs(tf.delta) >= 1) bits.push(`${tf.delta>0?"+":""}${f1(tf.delta)}m vs L10 ${f1(tf.tp.usual)}m`);
+      if(tf.tp.l3 != null && tf.tp.usual != null && Math.abs(tf.tp.l3 - tf.tp.usual) >= 2) bits.push(`L3 ${f1(tf.tp.l3)}m`);
+      const paren = bits.length ? ` (${bits.join(", ")})` : "";
+      const outTxt = tf.tp.tm_out?.length ? ` with ${tf.tp.tm_out.slice(0,2).map(shortName).join(" & ")} Out` : "";
+      const riskTxt = tf.tp.risk ? ` — <b>${tf.tp.risk} minutes risk</b>` : "";
+      whyBullets.push(`<b>Minutes &amp; role:</b> Projected <b>${f1(tf.tp.exp)} min</b>${paren}${outTxt}${riskTxt}.`);
+    } else if(outStars.length){
+      whyBullets.push(`<b>Teammates out:</b> ${outStars.map(x=>`${esc(x.n)} (${esc(x.st)})`).join(", ")} — check Without-teammate splits below.`);
+    }
+    // Bullet 3: Recent hit rate & matchup context (reconciles L10 vs current role/defenders!)
+    const l10Idxs = [...L.g.keys()].filter(i=>!L.pl[i]).slice(-10);
+    const l10Vals = l10Idxs.map(i=>val(L, i, k)), l10Over = l10Vals.filter(v=>v > prop.line).length;
+    const formBits = [];
+    if(l10Vals.length) formBits.push(`Over ${fmt(prop.line)} in <b>${l10Over} of last ${l10Vals.length}</b> (${Math.round(l10Over/l10Vals.length*100)}%, avg ${f1(mean(l10Vals))})`);
+    if(tf.muVal != null && tf.muVal >= 1.07) formBits.push(`<b>soft defender matchup (${tf.muVal.toFixed(2)})</b>`);
+    else if(tf.muVal != null && tf.muVal <= 0.93) formBits.push(`<b>tough defender matchup (${tf.muVal.toFixed(2)})</b>`);
+    else if(dv) formBits.push(`${esc(prop.opp||"")} ranks <b>${ordinal(dv.rank)}</b> of ${dv.of} vs ${POSN[p.pos]}`);
+    if(formBits.length) whyBullets.push(`<b>Form &amp; matchup:</b> ${formBits.join(" · ")}.`);
+
     const alerts = [
-      !up ? `<b>Game started:</b> Lines shown are pre-tip snapshots and can no longer be added to slip.` : "",
-      tf.highRisk ? `<b>High minutes risk (Thor):</b> Expected ${f1(tf.tp.exp)}m${tf.tp.rng?` (80% range ${f1(tf.tp.rng[0])}–${f1(tf.tp.rng[1])}m)`:""} — minutes volatility can decide this prop.` : "",
       tf.unsub.length ? `<b>Official injury report pending (${esc(tf.unsub.join(", "))}):</b> Verify final status before tip-off.` : "",
-      prop.blowout ? `<b>Blowout risk (${prop.sp>0?"+":""}${fmt(prop.sp)} spread):</b> Starters often sit Q4 in lopsided games.` : "",
+      tf.boHigh ? `<b>High blowout risk (${Math.round(tf.boProb*100)}% market prob):</b> Starters can lose Q4 minutes.` : prop.blowout ? `<b>Blowout risk (${prop.sp>0?"+":""}${fmt(prop.sp)} spread):</b> Starters often sit Q4 in lopsided games.` : "",
       prop.b2b ? `<b>Back-to-back game:</b> Watch for reduced minutes or late rest scratches.` : "",
-      outStars.length ? `<b>Rotation teammates out:</b> ${outStars.map(x=>`${esc(x.n)} (${esc(x.st)})`).join(", ")} — check With/Without splits below.` : ""
     ].filter(Boolean);
+
     marketCard = `<div class="card" style="margin-top:12px">
+      <div class="verdict ${vCls}">
+        <div class="verdict-hd"><b>${esc(vTitle)}</b>${vSub}</div>
+        ${whyBullets.length ? `<ul class="verdict-why">${whyBullets.map(x=>`<li>${x}</li>`).join("")}</ul>` : ""}
+      </div>
       <div class="mrows">
         <div><span>Consensus line</span><b>${fmt(prop.line)}${mv ? ` <small class="y">(${mv.dir>0?"▲":"▼"} from ${fmt(mv.oline)})</small>` : ""}</b></div>
-        ${prop.fair!=null ? `<div><span>Market consensus</span><b>O ${Math.round(prop.fair*100)}% / U ${Math.round((1-prop.fair)*100)}% <small class="m">(${prop.consensusN} bks${prop.hold!=null?` · ${(prop.hold*100).toFixed(1)}% hold`:""})</small></b></div>` : ""}
+        ${prop.fair!=null ? `<div><span>Sharp fair odds</span><b>O ${Math.round(prop.fair*100)}% / U ${Math.round((1-prop.fair)*100)}% <small class="m">(${prop.consensusN} feeds${prop.hold!=null?` · ${(prop.hold*100).toFixed(1)}% hold`:""})</small></b></div>` : ""}
         ${prop.ctx?.total!=null ? `<div><span>Game line</span><b>O/U ${fmt(prop.ctx.total)} · ${prop.sp>0?"+":""}${fmt(prop.sp)}</b></div>` : ""}
       </div>
       ${bo || bu ? `<div class="betbtns">
-        ${bo ? `<button class="betbtn press${onO?" on":""}" ${up?`data-evadd="${esc(prop.propKey)}~over~${bo.line}~${bo.price}~${esc(bo.title)}"`:"disabled"}><small>Best Over · ${esc(bookShort(bo.title))}</small><b class="g">${sideTxt(k,"over",bo.line)} (${am(bo.price)})</b>${evO!=null?`<em class="${evO>=2?"g":evO<0?"r":""}">${evO>=0?"+":""}${evO.toFixed(1)}% EV (${qO.compN} bks)</em>`:""}</button>` : `<div class="betbtn"><small>Over</small><b class="m">—</b></div>`}
-        ${bu ? `<button class="betbtn press${onU?" on":""}" ${up?`data-evadd="${esc(prop.propKey)}~under~${bu.line}~${bu.price}~${esc(bu.title)}"`:"disabled"}><small>Best Under · ${esc(bookShort(bu.title))}</small><b class="r">${sideTxt(k,"under",bu.line)} (${am(bu.price)})</b>${evU!=null?`<em class="${evU>=2?"g":evU<0?"r":""}">${evU>=0?"+":""}${evU.toFixed(1)}% EV (${qU.compN} bks)</em>`:""}</button>` : `<div class="betbtn"><small>Under</small><b class="m">—</b></div>`}
+        ${bo ? `<button class="betbtn press${onO?" on":""}" ${up?`data-evadd="${esc(prop.propKey)}~over~${bo.line}~${bo.price}~${esc(bo.title)}"`:"disabled"}><small>Best Over · ${esc(bookShort(bo.title))}</small><b class="${evO!=null&&evO>=2?"g":""}">${sideTxt(k,"over",bo.line)} (${am(bo.price)})</b>${qO&&qO.compN>=2?`<em>${Math.round(qO.fair*100)}% fair · needs ${Math.round(impl(bo.price)*100)}%</em><em class="${evO>=2?"g":evO<0?"r":""}" style="font-weight:700">${evO>=0?"+":""}${evO.toFixed(1)}% EV (${qO.compN} feeds)</em>`:""}</button>` : `<div class="betbtn"><small>Over</small><b class="m">—</b></div>`}
+        ${bu ? `<button class="betbtn press${onU?" on":""}" ${up?`data-evadd="${esc(prop.propKey)}~under~${bu.line}~${bu.price}~${esc(bu.title)}"`:"disabled"}><small>Best Under · ${esc(bookShort(bu.title))}</small><b class="${evU!=null&&evU>=2?"g":""}">${sideTxt(k,"under",bu.line)} (${am(bu.price)})</b>${qU&&qU.compN>=2?`<em>${Math.round(qU.fair*100)}% fair · needs ${Math.round(impl(bu.price)*100)}%</em><em class="${evU>=2?"g":evU<0?"r":""}" style="font-weight:700">${evU>=0?"+":""}${evU.toFixed(1)}% EV (${qU.compN} feeds)</em>`:""}</button>` : `<div class="betbtn"><small>Under</small><b class="m">—</b></div>`}
       </div>` : `<p class="note">None of your selected books have posted this line yet.</p>`}
       ${alerts.length ? `<div class="mktwarn">${alerts.join("<br>")}</div>` : ""}
     </div>`;
@@ -1537,6 +1656,7 @@ document.addEventListener("click", e => {
   if(t.dataset.gm !== undefined){ S.game = t.dataset.gm; S.shown = 30; S.evShown = 50; saveState(); render(); return; }
   if(t.dataset.clearev){ S.mk = ""; S.game = ""; S.evShown = 50; saveState(); renderEV(); return; }
   if(t.dataset.sort){ S.sort = t.dataset.sort; S.shown = 30; saveState(); renderBoard(); return; }
+  if(t.dataset.evonly){ S.evOnly = !S.evOnly; S.shown = 30; saveState(); const bb = $("boardBody"); if(bb) bb.innerHTML = boardBodyHTML(); else renderBoard(); return; }
   if(t.id==="moreBtn"){ S.shown += 30; const bb = $("boardBody"); if(bb) bb.innerHTML = boardBodyHTML(); else renderBoard(); return; }
   if(t.id==="moreEvBtn"){ S.evShown += 50; renderEV(); return; }
   if(t.dataset.evm){ EVOPT.method = t.dataset.evm; store.set("nba_evopt", EVOPT); buildNBAProps(); renderEV(); return; }
