@@ -81,15 +81,43 @@ def power_devig(o, u):
     return a ** ((lo + hi) / 2.0)
 
 
-def book_weight(title):
+def book_family(title):
+    s = (title or "").lower().strip()
+    if re.match(r"^(bet99|elabet|7bet|sportzino)$", s):
+        return "altenar_clone"
+    if re.match(r"^(betrivers|betparx|unibet|bally bet)$", s):
+        return "kambi"
+    if re.match(r"^(draftkings|courtside)$", s):
+        return "dk_feed"
+    if re.match(r"^(heritage sports|jazz sports)$", s):
+        return "heritage_feed"
+    if re.match(r"^(bovada|betonline)", s):
+        return "bovada_feed"
+    return s
+
+
+def book_weight(title, hold=None):
     s = (title or "").lower()
+    w = 1.0
     if re.search(r"pinnacle|circa", s):
-        return 3.0
-    if re.search(r"fanduel|caesars|william hill|draftkings|novig|polymarket|kalshi", s):
-        return 2.0
-    if "prophet" in s:
-        return 1.5
-    return 1.0
+        w = 3.0
+    elif re.search(r"fanduel|caesars|william hill|draftkings|novig|polymarket|kalshi|prophetx|prophet", s):
+        w = 2.0
+    if hold is not None and hold > 0.075 and w <= 1.0:
+        w = 0.5
+    return w
+
+
+def dedup_by_family(books):
+    best = {}
+    for x in books:
+        fam = book_family(x["title"])
+        h = market_hold(x["over"], x["under"]) if valid_two_sided(x["over"], x["under"]) else 1.0
+        w = book_weight(x["title"], h)
+        prev = best.get(fam)
+        if prev is None or w > prev[0] or (w == prev[0] and h < prev[1]):
+            best[fam] = (w, h, x)
+    return [v[2] for v in best.values()]
 
 
 def when(s):
@@ -242,17 +270,17 @@ def main():
         if not books:
             continue
 
-        two_books = [x for x in books if valid_two_sided(x["over"], x["under"])]
-        line_pool = two_books or books
+        two_books = dedup_by_family([x for x in books if valid_two_sided(x["over"], x["under"])])
+        line_pool = two_books or dedup_by_family(books)
         lines = sorted(x["line"] for x in line_pool)
         cons = stats.median_low(lines)
 
-        # sharp-weighted power-devig fair chance of the over across clean two-sided books at the consensus line
+        # sharp-weighted power-devig fair chance of the over across deduplicated clean two-sided feeds at consensus
         clean_at = [x for x in two_books if x["line"] == cons]
         if clean_at:
-            ws = [book_weight(x["title"]) for x in clean_at]
-            ps = [power_devig(x["over"], x["under"]) for x in clean_at]
             holds = [market_hold(x["over"], x["under"]) for x in clean_at]
+            ws = [book_weight(x["title"], h) for x, h in zip(clean_at, holds)]
+            ps = [power_devig(x["over"], x["under"]) for x in clean_at]
             fair = round(sum(w * p for w, p in zip(ws, ps)) / sum(ws), 4)
             med_hold = round(stats.median(holds), 4)
         else:
@@ -271,17 +299,18 @@ def main():
                 ev = round((p * profit(x[side]) - (1 - p)) * 100, 1)
             return {"book": x["book"], "title": x["title"], "line": x["line"], "price": x[side], "ev": ev}
 
-        # best price vs leave-one-out clean no-vig market at the consensus line, either side
+        # best price vs leave-one-out clean no-vig market (excluding same odds-provider family)
         value = None
         if len(clean_at) >= 3:
             for x in books:
                 if x["line"] != cons:
                     continue
-                others = [y for y in clean_at if y is not x]
+                xfam = book_family(x["title"])
+                others = [y for y in clean_at if book_family(y["title"]) != xfam]
                 if len(others) < 2:
                     continue
-                ow = sum(book_weight(y["title"]) for y in others)
-                ofair = sum(book_weight(y["title"]) * power_devig(y["over"], y["under"]) for y in others) / ow
+                ow = sum(book_weight(y["title"], market_hold(y["over"], y["under"])) for y in others)
+                ofair = sum(book_weight(y["title"], market_hold(y["over"], y["under"])) * power_devig(y["over"], y["under"]) for y in others) / ow
                 for side, prob in (("over", ofair), ("under", 1 - ofair)):
                     if not valid_price(x[side]):
                         continue

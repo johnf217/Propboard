@@ -1488,6 +1488,24 @@ body.scrolled .top .title.bt{margin-bottom:8px}
 .mhealth.r{background:rgba(255,92,102,.14);color:var(--under)}
 .rrow.clv5{grid-template-columns:86px 1fr 40px 54px 52px}
 .rver{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+/* decision summary card (NFL plain-English verdict) */
+.verdict{padding:11px 12px;border-radius:13px;background:var(--surface2);border:1px solid var(--bd);border-left:4px solid var(--muted)}
+.verdict.play{border-left-color:var(--over);background:rgba(34,227,155,.07)}
+.verdict.lean{border-left-color:var(--blue);background:rgba(110,168,255,.07)}
+.verdict-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.verdict-hd b{font-family:var(--cond);font-weight:900;font-size:16px;letter-spacing:.2px;text-transform:uppercase}
+.verdict-why{margin:7px 0 0;padding-left:16px;font-size:12.5px;line-height:1.48;color:#D5DEEE}
+.verdict-why li{margin:4px 0}
+.verdict-why li b{color:var(--text)}
+.vbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.vbtn{padding:10px 10px;border-radius:12px;background:var(--surface2);border:1px solid var(--bd);text-align:center;color:var(--text)}
+.vbtn.on{border-color:var(--over);background:rgba(34,227,155,.12)}
+.vbtn small{display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.vbtn b{display:block;font-family:var(--cond);font-weight:900;font-size:18px;margin-top:2px}
+.vbtn em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:2px}
+.pk .sd.flat{color:var(--text)}
+.pkside.flat{color:var(--text)}
+.tk-why{display:block;margin-top:4px;font-size:11.5px;color:#C9D3E3;line-height:1.35}
 </style>
 </head>
 <body>
@@ -1572,6 +1590,7 @@ body.scrolled .top .title.bt{margin-bottom:8px}
     </div>
     <div class="bets" id="bets" hidden></div>
     <p class="mvinfo" id="mvInfo" hidden></p>
+    <div class="card" id="verdictCard" hidden></div>
     <div class="card chartcard">
       <div class="cch"><h3 id="chTitle">Last 10 games</h3><small id="chSub"></small></div>
       <div class="seg wseg" id="winSeg" role="group" aria-label="Games shown">
@@ -1726,7 +1745,7 @@ const store = {
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 if(store.get("pb2_state")?.tab==="players"){ const st = store.get("pb2_state"); st.tab = "sims"; store.set("pb2_state", st); }
-const S = Object.assign({tab:"board", market:"", view:"", filters:[], side:"", sort:"score", bw:"l10", gview:"games", open:[]}, store.get("pb2_state")||{});
+const S = Object.assign({tab:"board", market:"", view:"", evOnly:false, filters:[], side:"", sort:"score", bw:"l10", gview:"games", open:[]}, store.get("pb2_state")||{});
 if(S.quick){ if(S.quick==="pairs" || S.quick==="ev") S.view = S.quick; else if(!(S.filters||[]).length) S.filters = [S.quick]; delete S.quick; }
 if(!Array.isArray(S.filters)) S.filters = [];
 S.filters = S.filters.filter(k=>typeof k==="string");
@@ -2526,7 +2545,7 @@ async function sharePlay(){
 }
 $("shareBtn").onclick = sharePlay;
 /* ---------- home-screen app: offline support, pull to refresh, update notice ---------- */
-const BUILD = "2026.12.25-5";
+const BUILD = "2026.12.26-2";
 let SAVED_DATA = false, NEW_HTML = null, hiddenAt = 0, lastCheck = 0;
 if("serviceWorker" in navigator && (location.protocol==="https:" || ["localhost","127.0.0.1"].includes(location.hostname))){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
@@ -2736,12 +2755,33 @@ const validTwoSided = (o, u) => validPrice(o) && validPrice(u) && holdOf(o, u) >
 // Every clean real book in the feed still counts toward the fair price: more clean books = a sharper read of the market.
 const MAJOR_BOOKS = ["FanDuel","DraftKings","BetMGM","Caesars","Fanatics","BetRivers","ESPN BET","theScore Bet","Hard Rock Bet","bet365"];
 let MY_BOOKS = new Set((()=>{ const v = store.get("pb2_books"); return Array.isArray(v) && v.length ? v : ["FanDuel","DraftKings"]; })());
-function bookWeight(t){
+function bookFamily(t){
+  const s = (t||"").toLowerCase().trim();
+  if(/^(bet99|elabet|7bet|sportzino)$/.test(s)) return "altenar_clone";
+  if(/^(betrivers|betparx|unibet|bally bet)$/.test(s)) return "kambi";
+  if(/^(draftkings|courtside)$/.test(s)) return "dk_feed";
+  if(/^(heritage sports|jazz sports)$/.test(s)) return "heritage_feed";
+  if(/^(bovada|betonline)/.test(s)) return "bovada_feed";
+  return s;
+}
+function bookWeight(t, hold = null){
   const s = (t||"").toLowerCase();
-  if(/pinnacle|circa/.test(s)) return 3;
-  if(/fanduel|caesars|william hill|draftkings|novig|polymarket|kalshi/.test(s)) return 2;
-  if(/prophet/.test(s)) return 1.5;
-  return 1;
+  let w = 1;
+  if(/pinnacle|circa/.test(s)) w = 3;
+  else if(/fanduel|caesars|william hill|draftkings|novig|polymarket|kalshi|prophetx|prophet/.test(s)) w = 2;
+  if(hold != null && hold > 0.075 && w <= 1) w = 0.5;
+  return w;
+}
+function dedupBooksByFamily(list){
+  const best = new Map();
+  for(const b of list){
+    const fam = bookFamily(b.title);
+    const h = validTwoSided(b.over, b.under) ? holdOf(b.over, b.under) : 1;
+    const w = bookWeight(b.title, h);
+    const prev = best.get(fam);
+    if(!prev || w > prev.w || (w === prev.w && h < prev.h)) best.set(fam, {b, w, h});
+  }
+  return [...best.values()].map(x=>x.b);
 }
 function powerOver(o, u){
   const a = impl(o), b = impl(u);
@@ -2749,24 +2789,26 @@ function powerOver(o, u){
   let k0 = 1, k1 = 8; for(let i=0;i<36;i++){ const k = (k0+k1)/2; (Math.pow(a,k) + Math.pow(b,k) > 1) ? k0 = k : k1 = k; }
   return Math.pow(a, (k0+k1)/2);
 }
-// Clean leave-one-out fair probability for one side at a given line, excluding DFS apps and placeholder quotes
+// Clean leave-one-out fair probability for one side at a given line, deduplicating white-label clone feeds
 function looCleanFair(p, excludeTitle, side, line, mode="conservative"){
-  const pool = (p.allBooks || p.books || []).filter(b=>b.title && b.title!==excludeTitle && !PICKEM_RE.test(b.title) && b.line===line && validTwoSided(b.over, b.under));
+  const exFam = bookFamily(excludeTitle);
+  const rawPool = (p.allBooks || p.books || []).filter(b=>b.title && bookFamily(b.title)!==exFam && !PICKEM_RE.test(b.title) && b.line===line && validTwoSided(b.over, b.under));
+  const pool = dedupBooksByFamily(rawPool);
   if(!pool.length) return null;
   let w = 0, s = 0, hs = 0;
   pool.forEach(x=>{
-    const k = bookWeight(x.title), m = impl(x.over)/(impl(x.over)+impl(x.under)), pw = powerOver(x.over, x.under);
+    const h = holdOf(x.over, x.under), k = bookWeight(x.title, h), m = impl(x.over)/(impl(x.over)+impl(x.under)), pw = powerOver(x.over, x.under);
     const po = mode==="conservative" ? (side==="over" ? Math.min(m, pw) : Math.max(m, pw)) : pw;
-    w += k; s += k * (side==="over" ? po : 1 - po); hs += holdOf(x.over, x.under);
+    w += k; s += k * (side==="over" ? po : 1 - po); hs += h;
   });
   return {fair: s/w, n: pool.length, hold: hs/pool.length};
 }
 function cleanFairProp(p){
-  const all = (p.allBooks || p.books || []).filter(b=>b.title && !PICKEM_RE.test(b.title) && validTwoSided(b.over, b.under));
+  const all = dedupBooksByFamily((p.allBooks || p.books || []).filter(b=>b.title && !PICKEM_RE.test(b.title) && validTwoSided(b.over, b.under)));
   const at = all.filter(b=>b.line === p.line);
   if(at.length){
     let w = 0, s = 0, hs = [];
-    at.forEach(x=>{ const k = bookWeight(x.title); w += k; s += k*powerOver(x.over, x.under); hs.push(holdOf(x.over, x.under)); });
+    at.forEach(x=>{ const h = holdOf(x.over, x.under), k = bookWeight(x.title, h); w += k; s += k*powerOver(x.over, x.under); hs.push(h); });
     p.fair = Math.round(s/w * 10000)/10000;
     p.fairN = at.length;
     hs.sort((a,b)=>a-b); p.hold = hs[Math.floor(hs.length/2)];
@@ -2801,10 +2843,11 @@ function evRowHTML(r){
   const p = r.p, m = MARKETS[p.market], sd = p.market==="atd" ? (r.side==="over"?"Yes":"No") : (r.side==="over"?"O":"U");
   const agree = p.ok && p.lean===r.side && p.pModel>=.55, disagree = p.ok && p.lean && p.lean!==r.side && p.pModel>=.55;
   const onSlip = SLIP.some(l=>l.key===p.key && l.side===r.side && l.line===r.line && l.title===r.book);
-  const tags = [r.suspect ? `<em class="evwarn">Verify line</em>` : "", r.trend==="lag" ? `<em class="lag">Lagging</em>` : r.trend==="lead" ? `<em class="lead">Just moved</em>` : "", agree ? `<em class="g">Model agrees</em>` : disagree ? `<em class="r">Model disagrees</em>` : ""].join("");
+  const tags = [r.suspect ? `<em class="evwarn">Verify line</em>` : "", r.trend==="lag" ? `<em class="lag">Lagging</em>` : r.trend==="lead" ? `<em class="lead">Just moved</em>` : "", agree ? `<em class="g">Model agrees</em>` : disagree ? `<em class="r">Model disagrees</em>` : ""].filter(Boolean).slice(0,3).join("");
   const ev = r.ev*100, evTxt = "+" + (ev >= 10 ? Math.round(ev) : ev.toFixed(1)) + "%";
+  const fairPct = Math.round(r.fair*100), needPct = Math.round(impl(r.price)*100);
   return `<div class="row prow evr" style="--c:${TEAM_COLOR[p.team]||"#3A4E70"}"><button class="row-main press" data-open="${esc(p.key)}" ${p.pl?"":"disabled"}>
-      <span class="who"><b>${teamMark(p.team)}<span class="nmx">${esc(shortName(p.name))}</span></b><span class="l2">vs ${esc(p.opp||"")} · ${m.ab} · ${r.n} books</span>${tags?`<span class="evt">${tags}</span>`:""}</span>
+      <span class="who"><b>${teamMark(p.team)}<span class="nmx">${esc(shortName(p.name))}</span></b><span class="l2">vs ${esc(p.opp||"")} · ${m.ab} · ${fairPct}% fair vs ${needPct}% · ${r.n} feeds</span>${tags?`<span class="evt">${tags}</span>`:""}</span>
       <span class="pk"><b class="sd ${r.side}">${sd}${p.market==="atd"?"":" "+fmt(r.line)}</b><small>${am(r.price)} ${esc(book(r.book))}</small><small class="fair">fair ${am(toAm(1/r.fair))}</small></span>
       <span class="kv"><b class="g${evTxt.length>=5?" xs":evTxt.length>=4?" sm":""}">${evTxt}</b></span>
     </button>
@@ -3040,13 +3083,14 @@ function buildEV(){
     const books = (p.allBooks || p.books || []).filter(b=>b.title && !PICKEM_RE.test(b.title));
     const byLine = new Map(); books.forEach(b=>{ if(!byLine.has(b.line)) byLine.set(b.line, []); byLine.get(b.line).push(b); });
     for(const [line, bs] of byLine){
-      const two = bs.filter(b=>validTwoSided(b.over, b.under));
+      const two = dedupBooksByFamily(bs.filter(b=>validTwoSided(b.over, b.under)));
       for(const b of bs) for(const side of ["over","under"]){
         const price = b[side]; if(!validPrice(price) || !MY_BOOKS.has(b.title)) continue;
         if(b.over!=null && b.under!=null && !validTwoSided(b.over, b.under)) continue;
-        const others = two.filter(x=>x!==b); if(others.length < minB) continue;
+        const bFam = bookFamily(b.title);
+        const others = two.filter(x=>bookFamily(x.title)!==bFam); if(others.length < minB) continue;
         let w = 0, s = 0, hs = 0;
-        others.forEach(x=>{ const k = bookWeight(x.title), f = fairOver(x.over, x.under); w += k; s += k*(side==="over" ? f.lo : 1-f.hi); hs += holdOf(x.over, x.under); });
+        others.forEach(x=>{ const h = holdOf(x.over, x.under), k = bookWeight(x.title, h), f = fairOver(x.over, x.under); w += k; s += k*(side==="over" ? f.lo : 1-f.hi); hs += h; });
         const fair = s/w, ev = fair*dec(price) - 1, hold = hs/others.length;
         const row = {p, side, line, book:b.title, price, fair, ev, hold, n: others.length, trend: bookTrend(p, b.title), suspect: ev >= .15};
         const ok = ev >= .03 && fair >= .22 && fair <= .82 && (!EVOPT.lowHold || hold <= .055) && (!EVOPT.hideLead || row.trend !== "lead");
@@ -3570,13 +3614,13 @@ document.addEventListener("click", e => { const a = e.target.closest("[data-alta
   const [key, side, line, price, title] = a.dataset.altadd.split("~"); toggleLeg(key, side, +line, +price, title);
   const pr = propByKey.get(key); if(pr && !$("v-player").hidden) renderLadder(pr); });
 document.addEventListener("click", e => { const b = e.target.closest("[data-ll]"); if(!b) return; P.line = +b.dataset.ll; renderPlayer(false); });
-const COL_LBL = {score:"Score", edge:"Edge", trend:"Hit %", ev:"EV", kick:"Score", move:"Move"};
+const COL_LBL = {score:"Edge", edge:"Edge", trend:"Hit %", ev:"EV", kick:"Edge", move:"Move"};
 function bwSegHTML(){
   return `<div class="seg bw" id="bwSeg" role="group" aria-label="Games in chart">` + [["l5","L5"],["l10","L10"],["l20","L20"],["szn","Season"],["h2h","H2H"]]
     .map(([v,l])=>`<button data-v="${v}" aria-pressed="${S.bw===v}">${l}</button>`).join("") + `</div>`;
 }
 function colhHTML(){
-  return `<div class="colh"><span class="cn">Player</span><span class="cp">Pick</span><button class="ck sortlbl" data-fs="1" aria-label="Change sort">${COL_LBL[S.sort]||"Score"}<svg viewBox="0 0 10 6" width="9" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><span class="cs">${BW_LBL[S.bw]==="SZN"?"Season":BW_LBL[S.bw]}</span></div>`;
+  return `<div class="colh"><span class="cn">Player</span><span class="cp">Best price</span><button class="ck sortlbl" data-fs="1" aria-label="Change sort">${COL_LBL[S.sort]||"Edge"}<svg viewBox="0 0 10 6" width="9" height="6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><span class="cs">${BW_LBL[S.bw]==="SZN"?"Season":BW_LBL[S.bw]}</span></div>`;
 }
 function gameLineTxt(label){
   const c = CTX?.games?.[label]; if(!c || c.total==null || c.spread_home==null) return "";
@@ -3937,7 +3981,14 @@ function sortVal(p){
 }
 function passQuick(p){ return passSide(p) && S.filters.every(k=>FILTER_FN[k] ? FILTER_FN[k](p) : true); }
 const visible = p => S.showAll || p.ok;
-function boardProps(){ return PROPS.props.filter(p=>visible(p) && (!S.market || p.market===S.market) && passQuick(p) && passSlot(p) && passQ(p)).sort((a,b)=>sortVal(b)-sortVal(a)); }
+function nflVerdict(p){
+  const mev = p.mktEV, ev = p.ev;
+  const hasEdge = p.ok && (p.fairN||0) >= 3 && mev != null && mev >= 0.02 && ev != null && ev >= 0.02 && !p.mktWarn && p.evTrend !== "lead";
+  const thinLean = p.ok && !hasEdge && ((mev != null && mev >= 0) || (mev == null && ev != null && ev >= 0.02));
+  const mktFav = p.fair == null ? null : (p.fair >= 0.5 ? {side:"over", prob:p.fair} : {side:"under", prob:1-p.fair});
+  return {hasEdge, thinLean, mktFav};
+}
+function boardProps(){ return PROPS.props.filter(p=>visible(p) && (!S.market || p.market===S.market) && (!S.evOnly || nflVerdict(p).hasEdge) && passQuick(p) && passSlot(p) && passQ(p)).sort((a,b)=>sortVal(b)-sortVal(a)); }
 function thinNote(){
   const n = PROPS.props.filter(p=>!p.ok && (!S.market || p.market===S.market)).length, nm = PROPS.props.filter(p=>p.notMine && (!S.market || p.market===S.market)).length;
   if(!n) return "";
@@ -3990,15 +4041,19 @@ function sparkHTML(p){
   return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Hit ${hits} of ${n}">${r}<line x1="0" x2="${W}" y1="${ly}" y2="${ly}"/></svg>`;
 }
 function statHTML(p){
-  let k, v, c = "";
+  const vd = nflVerdict(p);
+  let k, v, c = "", sub = "";
   if(S.sort==="edge"){ k = "EDGE"; if(p.edge==null) v = "—"; else { const e = Math.round(p.edge*100); v = (e>0?"+":"") + e + "%"; c = e>=5 ? "g" : e<0 ? "r" : ""; } }
   else if(S.sort==="trend"){ k = BW_LBL[S.bw]; const x = pct(winHit(p)); v = x==null ? "—" : x + "%"; c = x==null ? "" : x>=60 ? "g" : x<=40 ? "r" : ""; }
-  else if(S.sort==="ev"){ k = "EV"; const e = EV_BEST.get(p.key+"|"+(p.lean||"over")); v = e ? (e.ev>0?"+":"") + Math.round(e.ev*100) + "%" : "—"; c = e && e.ev >= .03 ? "g" : e && e.ev < 0 ? "r" : ""; }
+  else if(S.sort==="ev"){ k = "EV"; const e = p.mktEV; v = e==null ? "—" : (e>=0?"+":"−") + Math.abs(e*100).toFixed(1) + "%"; c = e!=null && e >= .02 ? "g" : e!=null && e < 0 ? "r" : "m"; }
   else if(S.sort==="move"){ k = "MOVE"; const m = mvOf(p); v = m ? (m.dir>0?"▲":"▼") + (m.txt || "") : "—"; c = m ? (m.good ? "g" : "r") : ""; }
-  else { k = "SCORE"; v = p.score ?? "—"; c = scCls(p.score); }
+  else if(vd.hasEdge){ k = "SCORE"; v = p.score ?? "—"; c = "g"; sub = `<em class="evb">+${(p.mktEV*100).toFixed(1)}% EV</em>`; }
+  else if(vd.thinLean){ k = "SCORE"; v = p.score ?? "—"; c = "b"; if(p.mktEV!=null) sub = `<small>+${(p.mktEV*100).toFixed(1)}%</small>`; }
+  else { k = "EDGE"; v = "Pass"; c = "m"; if(p.mktEV!=null) sub = `<small>${(p.mktEV*100).toFixed(1)}%</small>`; }
   const eb = EV_BEST.get(p.key + "|" + (p.lean||"over"));
+  if(!sub && eb && eb.ev >= .03 && S.sort!=="ev") sub = `<em class="evb">+${Math.round(eb.ev*100)}% EV</em>`;
   const len = String(v).replace(/<[^>]*>/g,"").length;
-  return `<span class="kv"><small>${k}</small><b class="${c}${len>=5?" xs":len>=4?" sm":""}">${v}</b>${eb && eb.ev >= .03 && S.sort!=="ev" ? `<em class="evb">+${Math.round(eb.ev*100)}% EV</em>` : ""}</span>`;
+  return `<span class="kv"><small>${k}</small><b class="${c}${len>=5?" xs":len>=4?" sm":""}"${v==="Pass"?` style="font-size:13.5px"`:""}>${v}</b>${sub}</span>`;
 }
 function pickTxt(p){
   const side = p.lean || "over", pk = p.pick || pickFor(p, side), mk = MARKETS[p.market], lab = mk?.ab || mk?.label || p.market;
@@ -4007,17 +4062,21 @@ function pickTxt(p){
   return `<i class="sd ${side}">${sd}</i> ${p.market==="atd" ? "" : fmt(pk.line) + " "}${mvArrow(mvOf(p))}${lab}<span class="px">${am(pk.price)}</span>`;
 }
 function pickCol(p){
-  const side = p.lean || "over", pk = p.pick || pickFor(p, side);
+  const side = p.lean || "over", pk = p.pick || pickFor(p, side), vd = nflVerdict(p);
   const sd = p.market==="atd" ? (side==="over" ? "Yes" : "No") : (side==="over" ? "O" : "U");
   const ln = p.market==="atd" ? "" : " " + fmt(pk ? pk.line : p.line);
-  return `<span class="pk"><b class="sd ${side}">${sd}${ln}</b><small>${pk ? am(pk.price) : "—"}${mvArrow(mvOf(p))}</small></span>`;
+  const cls = (vd.hasEdge || vd.thinLean) ? side : "flat";
+  return `<span class="pk"><b class="sd ${cls}">${sd}${ln}</b><small>${pk ? `${am(pk.price)} ${esc(book(pk.title))}` : "—"}${mvArrow(mvOf(p))}</small></span>`;
 }
 function rowHTML(p){
   const star = p.pid && WATCH.has(p.pid) ? `<i class="star" aria-label="On watchlist">★</i>` : "";
-  const mk = MARKETS[p.market], lab = mk?.ab || mk?.label || p.market, inj = injOf(p.pid);
+  const mk = MARKETS[p.market], lab = mk?.ab || mk?.label || p.market, inj = injOf(p.pid), vd = nflVerdict(p);
+  const fairTxt = vd.hasEdge || vd.thinLean
+    ? (p.pFair!=null ? `${Math.round(p.pFair*100)}% fair` : "")
+    : (vd.mktFav ? `Mkt ${p.market==="atd"?(vd.mktFav.side==="over"?"Yes":"No"):(vd.mktFav.side==="over"?"O":"U")} ${Math.round(vd.mktFav.prob*100)}%` : "");
   return `<div class="row prow" data-key="${esc(p.key)}" style="--c:${TEAM_COLOR[p.team]||"#3A4E70"}">
     <button class="row-main press" data-open="${esc(p.key)}" ${p.pl?"":"disabled"}>
-      <span class="who"><b>${teamMark(p.team)}<span class="nmx">${star}${esc(shortName(p.name))}</span>${inj?`<em class="ij">${INJ_SHORT[inj.st]}</em>`:""}</b><span class="l2">${CHG?.lines?.has(p.key) ? `<em class="chgw">was ${fmt(CHG.lines.get(p.key))}</em> · ` : ""}${CHG?.inj?.has(p.pid) ? `<em class="chgw">${CHG.inj.get(p.pid).to ? esc(CHG.inj.get(p.pid).to) : "cleared"}</em> · ` : ""}${p.opp?`vs ${esc(p.opp)}`:esc(p.team||"")} · ${lab}</span></span>
+      <span class="who"><b>${teamMark(p.team)}<span class="nmx">${star}${esc(shortName(p.name))}</span>${inj?`<em class="ij">${INJ_SHORT[inj.st]}</em>`:""}</b><span class="l2">${CHG?.lines?.has(p.key) ? `<em class="chgw">was ${fmt(CHG.lines.get(p.key))}</em> · ` : ""}${CHG?.inj?.has(p.pid) ? `<em class="chgw">${CHG.inj.get(p.pid).to ? esc(CHG.inj.get(p.pid).to) : "cleared"}</em> · ` : ""}${p.opp?`vs ${esc(p.opp)}`:esc(p.team||"")} · ${lab}${fairTxt?` · ${fairTxt}`:""}</span></span>
       ${pickCol(p)}
       ${statHTML(p)}
       ${sparkHTML(p)}
@@ -4029,17 +4088,19 @@ function heroHTML(list){
   if(!top.length){
     const evN = EVS.filter(r=>passSlot(r.p) && !r.suspect).length;
     return `<div class="sec-t"><h2>Top plays</h2><small>Market-verified</small></div>
-      <div class="notop"><div><b>No verified edges right now</b><span>Only prices beating 3+ clean books make Top plays. Nothing is padded when the board is tight.</span></div>${evN ? `<button class="press" data-evgo="1">See +EV (${evN})</button>` : ""}</div>`;
+      <div class="notop"><div><b>No verified edges right now</b><span>Only prices beating 3+ independent clean feeds make Top plays. Nothing is padded when the board is tight.</span></div>${evN ? `<button class="press" data-evgo="1">See +EV (${evN})</button>` : ""}</div>`;
   }
   return `<div class="sec-t"><h2>Top plays</h2><small>${top.length} verified · swipe</small></div><div class="carousel">` + top.map((p,i)=>{
     const s = p.st, pk = p.pick, sc = p.score, scc = scCls(sc) || "n", pc = x => { let v = pct(x); if(v==null) return "—"; if(p.lean==="under") v = 100 - v; return `<b class="${v>=60?"g":v<=40?"r":""}">${v}%</b>`; };
-    const mevTxt = p.mktEV!=null ? `+${(p.mktEV*100).toFixed(1)}% vs ${p.fairN} bks` : "";
+    const mevTxt = p.mktEV!=null ? `+${(p.mktEV*100).toFixed(1)}% vs ${p.fairN} feeds` : "";
+    const whyTxt = p.pFair!=null && pk ? `${Math.round(p.pFair*100)}% fair vs ${Math.round(impl(pk.price)*100)}% implied${p.evTrend==="lag"?" · book lagging":""}` : "";
     return `<button class="hc tk press" data-open="${esc(p.key)}" style="--c:${TEAM_COLOR[p.team]||"#3A4E70"}">
       <span class="tk-band">${logoImg(p.team,"wm")}<b>#${i+1} · ${esc(p.team||"")}${CHG?.newTop?.has(p.key) ? ` <i class="tknew">New</i>` : ""}</b>${p.kick?`<span>${until(p.kick)}</span>`:""}</span>
       <span class="tk-body">
         <span class="tk-hd"><span class="tk-id"><b class="nm">${esc(p.name)}</b><span class="mk">${MARKETS[p.market].label}${p.opp?` vs ${esc(p.opp)}`:""}</span></span><span class="tk-sc ${scc}">${sc ?? "—"}</span></span>
-        <span class="tk-pk"><span class="lean ${p.lean}">${sideTxt(p.market,p.lean,pk?.line ?? p.line)}</span>${pk?`<b>${am(pk.price)}</b>`:""}</span>
+        <span class="tk-pk"><span class="lean ${p.lean}">${sideTxt(p.market,p.lean,pk?.line ?? p.line)}</span>${pk?`<b>${am(pk.price)} ${esc(book(pk.title))}</b>`:""}</span>
         <span class="tk-st">${mevTxt ? `<b class="g">${mevTxt}</b> · ` : ""}L10 ${pc(s.l10)}</span>
+        ${whyTxt ? `<span class="tk-why">${esc(whyTxt)}</span>` : ""}
         <span class="why">${whyTags(p,1)}</span>
       </span>
     </button>`; }).join("") + `</div>`;
@@ -4060,10 +4121,11 @@ function renderBoard(animate){
         + (prs.length ? prs.map(pairCardHTML).join("") : `<div class="empty">No strong same-game pairs right now.</div>`);
       return; }
     const pm = q ? DATA.players.filter(x=>x.name.toLowerCase().includes(q.toLowerCase())).slice(0,6) : [];
+    const evBtn = `<button class="chip press${S.evOnly?" on":""}" data-evonly="1" style="min-height:28px;font-size:11.5px;padding:0 10px">+EV only</button>`;
     $("boardList").innerHTML = slotBarHTML() + (pm.length ? `<div class="sec-t"><h2>Players</h2><small>${pm.length}</small></div><div class="list flat">${pm.map(playerRowHTML).join("")}</div>` : "") + (list.length
-      ? `<div class="sec-t"><h2>${q ? `Results for “${esc(q)}”` : activePreset() ? {core:"Core",under:"Under hunter",alt:"Alt-line hunting",news:"News reaction"}[activePreset()] : S.filters.length || S.side ? "Filtered props" : S.slot ? SLOT_LBL[S.slot]+" games" : "All props"}</h2><small>${list.length} props</small></div>${activeFiltersHTML()}${thinNote()}${bwSegHTML()}${colhHTML()}<div class="list flat">${list.slice(0,shown).map(rowHTML).join("")}</div>`
+      ? `<div class="sec-t"><h2>${q ? `Results for “${esc(q)}”` : activePreset() ? {core:"Core",under:"Under hunter",alt:"Alt-line hunting",news:"News reaction"}[activePreset()] : S.filters.length || S.side ? "Filtered props" : S.slot ? SLOT_LBL[S.slot]+" games" : "All props"}</h2><div style="display:flex;align-items:center;gap:8px"><small>${list.length} props</small>${evBtn}</div></div>${activeFiltersHTML()}${thinNote()}${bwSegHTML()}${colhHTML()}<div class="list flat">${list.slice(0,shown).map(rowHTML).join("")}</div>`
         + (list.length>shown ? `<button class="more press" id="moreBtn">Show ${Math.min(25,list.length-shown)} more</button>` : "")
-      : `${activeFiltersHTML()}${pm.length ? "" : `<div class="empty">${q ? `No props or players match “${esc(q)}”.` : "Nothing matches these filters right now."}</div>`}${thinNote()}`);
+      : `<div class="sec-t"><h2>${S.evOnly ? "+EV props" : "All props"}</h2>${evBtn}</div>${activeFiltersHTML()}${pm.length ? "" : `<div class="empty">${S.evOnly ? "No +2% EV NFL props match your filters right now. Tap <b>+EV only</b> off to browse all props." : q ? `No props or players match “${esc(q)}”.` : "Nothing matches these filters right now."}</div>`}${thinNote()}`);
   };
   $("v-board").classList.toggle("anim", animate && !RM);
   $("filterBtn").classList.toggle("on", !!(S.view || S.filters.length || S.side || S.sort!=="score"));
@@ -4084,6 +4146,7 @@ document.addEventListener("click", e => {
   const sb = e.target.closest("[data-slot]");
   if(sb){ S.slot = sb.dataset.slot; saveState(); shown = 25; renderBoard(true); }
   if(e.target.closest("[data-thin]")){ S.showAll = !S.showAll; saveState(); shown = 25; S.tab==="games" ? renderGames(false) : renderBoard(false); }
+  if(e.target.closest("[data-evonly]")){ S.evOnly = !S.evOnly; saveState(); shown = 25; renderBoard(true); }
 });
 
 
@@ -5096,13 +5159,98 @@ function renderPick(prop){
   const el = $("pickPanel");
   const side = prop && (prop.lean || "over"), b = prop && (side==="over" ? prop.bestOver : prop.bestUnder);
   if(!prop || !b){ el.disabled = true; el.classList.remove("on");
-    el.innerHTML = `<span class="k">Pick</span><b class="pkside m">No line</b><span class="pksub">Not on the board this week</span>`; return; }
-  const on = inSlip(prop.key, side), sc = prop.score, scc = scCls(sc);
+    el.innerHTML = `<span class="k">Best price</span><b class="pkside m">No line</b><span class="pksub">Not on the board this week</span>`; return; }
+  const on = inSlip(prop.key, side), sc = prop.score, scc = scCls(sc), vd = nflVerdict(prop);
+  const sideCls = (vd.hasEdge || vd.thinLean) ? side : "flat";
+  const topLbl = on ? "In your slip" : vd.hasEdge ? "Play" : vd.thinLean ? "Lean" : "Pass (best price)";
   el.disabled = false; el.classList.toggle("on", on); el.dataset.side = side;
   el.setAttribute("aria-label", `${on ? "Remove" : "Add"} ${sideTxt(prop.market, side, b.line)} to slip`);
-  el.innerHTML = `<span class="k">${on ? "In your slip" : "Pick"}</span>
-    <span class="pkrow"><b class="pkside ${side}">${prop.market==="atd" ? (side==="over"?"YES":"NO") : side.toUpperCase()}</b>${sc!=null?`<span class="pksc ${scc}"><b>${sc}</b><small>Score</small></span>`:""}</span>
+  el.innerHTML = `<span class="k">${topLbl}</span>
+    <span class="pkrow"><b class="pkside ${sideCls}">${prop.market==="atd" ? (side==="over"?"YES":"NO") : side.toUpperCase()}</b>${sc!=null && (vd.hasEdge||vd.thinLean)?`<span class="pksc ${scc}"><b>${sc}</b><small>Score</small></span>`:`<span class="pksc"><b>${prop.mktEV!=null?(prop.mktEV*100).toFixed(1)+"%":"—"}</b><small>EV</small></span>`}</span>
     <span class="pksub">${b.line!==P.line && prop.market!=="atd" ? `at ${fmt(b.line)}, ` : ""}<b>${am(b.price)}</b> ${esc(b.title)}</span>`;
+}
+function renderVerdict(prop, opp){
+  const el = $("verdictCard");
+  if(!el) return;
+  if(!prop || prop.market !== P.market){ el.hidden = true; return; }
+  el.hidden = false;
+  const k = prop.market, vd = nflVerdict(prop), pk = prop.pick;
+  const bo = prop.bestOver, bu = prop.bestUnder;
+  const qO = bo ? looCleanFair(prop, bo.title, "over", bo.line, EVOPT.method) : null;
+  const qU = bu ? looCleanFair(prop, bu.title, "under", bu.line, EVOPT.method) : null;
+  const evO = qO && qO.n >= 2 ? (qO.fair * dec(bo.price) - 1) * 100 : null;
+  const evU = qU && qU.n >= 2 ? (qU.fair * dec(bu.price) - 1) * 100 : null;
+  const sideWord = prop.lean==="over" ? (k==="atd"?"Yes":"Over") : (k==="atd"?"No":"Under");
+
+  let vCls = "", vTitle = "Pass — no edge right now", vBadge = "";
+  if(!prop.ok && prop.flag){
+    vTitle = `Pass — ${FLAG_TXT[prop.flag] || prop.flag}`;
+  } else if(vd.hasEdge && pk){
+    vCls = "play"; vTitle = `Play: ${sideTxt(k, prop.lean, pk.line)} (${am(pk.price)} ${book(pk.title)})`;
+    vBadge = `<span class="tag g">+${(prop.mktEV*100).toFixed(1)}% EV</span>`;
+  } else if(vd.thinLean && pk){
+    vCls = "lean"; vTitle = `Slight lean: ${sideTxt(k, prop.lean, pk.line)} (${am(pk.price)} ${book(pk.title)})`;
+    vBadge = prop.mktEV!=null ? `<span class="tag">${prop.mktEV>=0?"+":""}${(prop.mktEV*100).toFixed(1)}% EV</span>` : "";
+  } else if(pk && prop.mktEV!=null){
+    vBadge = `<span class="tag">${(prop.mktEV*100).toFixed(1)}% EV</span>`;
+  }
+
+  const bullets = [];
+  if(pk && prop.pFair != null){
+    const pctS = (a, b) => Math.round(a*100)===Math.round(b*100) ? [(a*100).toFixed(1), (b*100).toFixed(1)] : [String(Math.round(a*100)), String(Math.round(b*100))];
+    const [fairPct, needPct] = pctS(prop.pFair, impl(pk.price));
+    const fairAm = am(toAm(1/prop.pFair));
+    if(vd.hasEdge || vd.thinLean){
+      bullets.push(`<b>Price beats fair odds:</b> ${esc(pk.title)} pays ${am(pk.price)} (needs ${needPct}% to break even), while ${prop.fairN} independent feeds put ${sideWord} ${k==="atd"?"":fmt(pk.line)+" "}at <b>${fairPct}% fair (${fairAm})</b>${prop.evTrend==="lag"?" — and this book is lagging recent moves":""}.`);
+    } else if(vd.mktFav && vd.mktFav.side !== prop.lean){
+      const favWord = vd.mktFav.side==="over" ? (k==="atd"?"Yes":"Over") : (k==="atd"?"No":"Under");
+      bullets.push(`<b>Market vs. price:</b> Sharp feeds favor <b>${favWord}${k==="atd"?"":" "+fmt(prop.line)} (${Math.round(vd.mktFav.prob*100)}% fair)</b>, but books charge steep juice on the ${favWord}. ${sideWord}${k==="atd"?"":" "+fmt(pk.line)} (${am(pk.price)}) has less vig (${fairPct}% fair vs ${needPct}% needed), though neither side is +EV.`);
+    } else {
+      bullets.push(`<b>Too much vig:</b> ${prop.fairN} independent feeds put ${sideWord}${k==="atd"?"":" "+fmt(pk.line)} at <b>${fairPct}% fair (${fairAm})</b>, while ${esc(pk.title)}'s ${am(pk.price)} requires ${needPct}% to break even.`);
+    }
+  }
+  // Role & nflverse context bullet (usage share, snaps, aDOT / RZ work, weather)
+  const roleBits = [];
+  const uRows = USAGE?.players?.[P.pl.id];
+  if(Array.isArray(uRows) && uRows.length){
+    const r4 = uRows.slice(-4);
+    const ts = r4.map(x=>x[2]).filter(v=>v!=null), cs = r4.map(x=>x[3]).filter(v=>v!=null), sn = r4.map(x=>x[4]).filter(v=>v!=null);
+    if(ts.length && ["WR","TE"].includes(P.pl.pos)) roleBits.push(`<b>${Math.round(mean(ts)*100)}%</b> target share (L${ts.length})`);
+    else if(cs.length && P.pl.pos==="RB") roleBits.push(`<b>${Math.round(mean(cs)*100)}%</b> carry share (L${cs.length})`);
+    if(sn.length && P.pl.pos!=="QB") roleBits.push(`${Math.round(mean(sn)*100)}% snaps`);
+  }
+  const advW = ADV?.players?.[P.pl.id]?.w;
+  if(Array.isArray(advW) && advW.length){
+    const r6 = advW.slice(-6);
+    const tgts = r6.reduce((a,x)=>a+(x[2]||0),0), ays = r6.reduce((a,x)=>a+(x[3]||0),0);
+    if(tgts >= 10 && ["WR","TE"].includes(P.pl.pos)) roleBits.push(`${(ays/tgts).toFixed(1)} aDOT`);
+    const rzT = r6.reduce((a,x)=>a+(x[5]||0),0), glC = r6.reduce((a,x)=>a+(x[9]||0),0);
+    if(rzT >= 3 && ["WR","TE"].includes(P.pl.pos)) roleBits.push(`${rzT} RZ tgts (L${r6.length})`);
+    else if(glC >= 3 && P.pl.pos==="RB") roleBits.push(`${glC} goal-line carries (L${r6.length})`);
+  }
+  const gc = prop.game ? CTX?.games?.[prop.game] : null;
+  const wf = gc ? weatherFx(gc, k) : null;
+  if(wf && wf.txt) roleBits.push(esc(wf.txt));
+  if(roleBits.length) bullets.push(`<b>Role &amp; environment:</b> ${roleBits.join(" · ")}.`);
+
+  // Form & matchup bullet
+  const st = hitStats(P.pl, k, prop.line, opp), dv = opp && dvpFor(P.pl.pos, k, opp);
+  const formBits = [];
+  if(st.l10.n) formBits.push(`Over ${fmt(prop.line)} in <b>${st.l10.o} of last ${st.l10.n}</b> (${Math.round(st.l10.o/st.l10.n*100)}%)`);
+  if(dv) formBits.push(`${esc(opp)} allows <b>${ord(dv.rank)}-most</b> ${MARKETS[k].short} to ${POS_PLURAL[P.pl.pos]||P.pl.pos}`);
+  if(prop.mktWarn) formBits.push(`<span class="y"><b>Check news:</b> model (${Math.round(prop.pRaw*100)}%) vs market (${Math.round(prop.pFair*100)}%)</span>`);
+  if(formBits.length) bullets.push(`<b>Form &amp; matchup:</b> ${formBits.join(" · ")}.`);
+
+  const onO = bo && SLIP.some(l=>l.key===prop.key && l.side==="over" && l.line===bo.line && l.title===bo.title);
+  const onU = bu && SLIP.some(l=>l.key===prop.key && l.side==="under" && l.line===bu.line && l.title===bu.title);
+  el.innerHTML = `<div class="verdict ${vCls}">
+      <div class="verdict-hd"><b>${esc(vTitle)}</b>${vBadge}</div>
+      ${bullets.length ? `<ul class="verdict-why">${bullets.map(x=>`<li>${x}</li>`).join("")}</ul>` : ""}
+    </div>
+    ${bo || bu ? `<div class="vbtns">
+      ${bo ? `<button class="vbtn press${onO?" on":""}" data-vadd="over" data-vl="${bo.line}" data-vp="${bo.price}" data-vb="${esc(bo.title)}"><small>Best Over · ${esc(book(bo.title))}</small><b class="${evO!=null&&evO>=2?"g":""}">${sideTxt(k,"over",bo.line)} (${am(bo.price)})</b>${qO&&qO.n>=2?`<em>${Math.round(qO.fair*100)}% fair · needs ${Math.round(impl(bo.price)*100)}%</em><em class="${evO>=2?"g":evO<0?"r":""}" style="font-weight:700">${evO>=0?"+":""}${evO.toFixed(1)}% EV (${qO.n} feeds)</em>`:""}</button>` : `<div class="vbtn"><small>Over</small><b class="m">—</b></div>`}
+      ${bu ? `<button class="vbtn press${onU?" on":""}" data-vadd="under" data-vl="${bu.line}" data-vp="${bu.price}" data-vb="${esc(bu.title)}"><small>Best Under · ${esc(book(bu.title))}</small><b class="${evU!=null&&evU>=2?"g":""}">${sideTxt(k,"under",bu.line)} (${am(bu.price)})</b>${qU&&qU.n>=2?`<em>${Math.round(qU.fair*100)}% fair · needs ${Math.round(impl(bu.price)*100)}%</em><em class="${evU>=2?"g":evU<0?"r":""}" style="font-weight:700">${evU>=0?"+":""}${evU.toFixed(1)}% EV (${qU.n} feeds)</em>`:""}</button>` : `<div class="vbtn"><small>Under</small><b class="m">—</b></div>`}
+    </div>` : ""}`;
 }
 function renderPlayer(full){
   const m = MARKETS[P.market], fixed = m.fixed!=null, prop = curProp(), opp = currentOpp();
@@ -5123,6 +5271,7 @@ function renderPlayer(full){
     .map(([l,x])=>cell(l,x,`<em>${x.n?x.o+"/"+x.n:"no games"}</em>`)).join("");
 
   renderPick(prop);
+  renderVerdict(prop, opp);
   const wt = {l5:"Last 5 games", l10:"Last 10 games", l20:"Last 20 games", szn:"This season", h2h:"vs "+(opp||"opponent")}[P.win];
   const woMate = P.wo && byId.get(P.wo);
   $("chTitle").textContent = woMate ? wt.replace(" games","") + " without " + lastName(woMate.name) : wt;
@@ -5334,6 +5483,11 @@ $("plus").onclick  = () => { P.line+=1; renderPlayer(false); };
 $("line").onchange = e => { const v=parseFloat(e.target.value); if(!isNaN(v)&&v>=0) P.line=v; renderPlayer(false); };
 $("bets").onclick = e => { const b=e.target.closest("[data-bet]"); if(!b) return; const p=curProp(); toggleLeg(p.key, b.dataset.bet); renderPlayer(false); };
 $("pickPanel").onclick = () => { const p = curProp(), sd = $("pickPanel").dataset.side; if(!p || !sd) return; toggleLeg(p.key, sd); renderPlayer(false); };
+$("verdictCard").onclick = e => {
+  const b = e.target.closest("[data-vadd]"); if(!b) return;
+  const p = curProp(); if(!p) return;
+  toggleLeg(p.key, b.dataset.vadd, +b.dataset.vl, +b.dataset.vp, b.dataset.vb); renderPlayer(false);
+};
 $("books").onclick = e => {
   const ln = e.target.closest("[data-l]");
   if(ln){ if(MARKETS[P.market].fixed==null){ P.line=+ln.dataset.l; renderPlayer(false); } return; }
