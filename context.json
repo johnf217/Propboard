@@ -1,21 +1,21 @@
 {
- "updated": "2026-12-27T20:13:48+00:00",
+ "updated": "2026-12-27T20:50:50+00:00",
  "games": {
   "TEN @ LV": {
    "spread_home": -2.5,
    "total": 52.0,
    "tt_home": 27.5,
-   "tt_away": 24.5,
+   "tt_away": 25.5,
    "dome": true
   },
   "SF @ KC": {
-   "spread_home": 2.5,
+   "spread_home": 2.0,
    "total": 47.5,
-   "tt_home": 22.5,
-   "tt_away": 24.5,
-   "temp": 44,
+   "tt_home": 23.5,
+   "tt_away": 24.25,
+   "temp": 45,
    "wind": 2,
-   "gust": 5,
+   "gust": 6,
    "pop": 0,
    "precip": 0.0
   },
@@ -79,7 +79,6 @@
   "MIN @ NYJ": {
    "spread_home": 3.0,
    "total": 41.5,
-   "tt_home": 27.5,
    "tt_away": 22.5,
    "temp": 40,
    "wind": 7,
@@ -100,7 +99,7 @@
   },
   "PIT @ TEN": {
    "spread_home": 2.5,
-   "total": 41.25,
+   "total": 40.75,
    "tt_away": 21.5,
    "temp": 61,
    "wind": 6,
@@ -112,7 +111,7 @@
    "spread_home": -6.0,
    "total": 40.5,
    "tt_home": 23.5,
-   "tt_away": 27.5,
+   "tt_away": 28.5,
    "temp": 41,
    "wind": 6,
    "gust": 11,
