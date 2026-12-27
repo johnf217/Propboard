@@ -14,21 +14,33 @@ from playwright.sync_api import sync_playwright
 
 GRAB = """() => {
   if(typeof NBA_PROPS === 'undefined' || !NBA_PROPS.length) return [];
-  const top = new Set(nbaTopPlays(NBA_PROPS).map(p => p.propKey));
-  return NBA_PROPS.filter(p => p.ok && p.pid && p.pick && p.score != null && p.tip && isUpcoming(p.tip)).map(p => ({
-    k: p.propKey,
-    eid: p.eid || null,
-    pid: p.pid, n: p.n, t: p.team, o: p.opp, m: p.m, sd: p.lean,
-    l: p.pick.line, pr: p.pick.price, bk: p.pick.title, sc: p.score,
-    pm: Math.round(p.pFair * 1000) / 1000,
-    mev: p.mktEV == null ? null : Math.round(p.mktEV * 1000) / 1000,
-    fn: p.compN ?? null,
-    top: top.has(p.propKey) ? 1 : 0,
-    tip: p.tip,
-    cl: p.line,
-    cf: p.fair == null ? null : Math.round((p.lean === "over" ? p.fair : 1 - p.fair) * 1000) / 1000,
-    cal: 1
-  }));
+  const top = new Set(nbaTopPlays(NBA_PROPS, false).map(p => p.propKey));
+  return NBA_PROPS.filter(p => p.ok && p.pid && p.pick && p.score != null && p.tip && isUpcoming(p.tip)).map(p => {
+    const tf = typeof thorFlagsFor === 'function' ? thorFlagsFor(p, p.lean) : null;
+    const row = {
+      k: p.propKey,
+      eid: p.eid || null,
+      pid: p.pid, n: p.n, t: p.team, o: p.opp, m: p.m, sd: p.lean,
+      l: p.pick.line, pr: p.pick.price, bk: p.pick.title, sc: p.score,
+      pm: Math.round(p.pFair * 1000) / 1000,
+      mev: p.mktEV == null ? null : Math.round(p.mktEV * 1000) / 1000,
+      fn: p.compN ?? null,
+      top: top.has(p.propKey) ? 1 : 0,
+      tip: p.tip,
+      cl: p.line,
+      cf: p.fair == null ? null : Math.round((p.lean === "over" ? p.fair : 1 - p.fair) * 1000) / 1000,
+      cal: 1
+    };
+    if(tf && (tf.tp || tf.unsub.length)){
+      if(tf.tp?.risk) row.trisk = tf.tp.risk;
+      if(tf.tp?.exp != null) row.texp = Math.round(tf.tp.exp * 10) / 10;
+      if(tf.delta != null) row.tdelta = Math.round(tf.delta * 10) / 10;
+      if(tf.boProb != null) row.tbo = Math.round(tf.boProb * 1000) / 1000;
+      if(tf.muVal != null) row.tmu = Math.round(tf.muVal * 100) / 100;
+      row.tunsub = tf.unsub.length ? 1 : 0;
+    }
+    return row;
+  });
 }"""
 
 

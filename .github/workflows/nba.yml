@@ -47,6 +47,12 @@ jobs:
           PROPLINE_API_KEY: ${{ secrets.PROPLINE_API_KEY }}
           MIN_AGE_HOURS: ${{ (github.event.schedule == '29 16 * * *' || github.event.schedule == '23 0 * * *') && '3' || '0' }}
         run: python build_nba_props.py
+      - name: Thor NBA minutes, matchups, rotations, and injury reports
+        continue-on-error: true
+        env:
+          THOR_API_KEY: ${{ secrets.THOR_API_KEY }}
+          MIN_AGE_HOURS: ${{ (github.event.schedule == '29 16 * * *' || github.event.schedule == '23 0 * * *') && '3' || '0' }}
+        run: python build_nba_thor.py
       - name: Save pre-tip NBA picks for Record and CLV tracking
         continue-on-error: true
         run: |
