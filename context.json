@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27T18:35:42+00:00",
+ "updated": "2026-12-27T19:08:03+00:00",
  "games": {
   "TEN @ LV": {
    "spread_home": -2.5,
@@ -15,7 +15,7 @@
    "tt_away": 24.5,
    "temp": 43,
    "wind": 3,
-   "gust": 5,
+   "gust": 6,
    "pop": 0,
    "precip": 0.0
   },
@@ -37,10 +37,10 @@
    "spread_home": -7.0,
    "total": 50.5,
    "tt_home": 27.5,
-   "tt_away": 21.5,
+   "tt_away": 22.5,
    "temp": 37,
    "wind": 4,
-   "gust": 23,
+   "gust": 9,
    "pop": 9,
    "precip": 0.0
   },
@@ -49,65 +49,62 @@
    "total": 46.5,
    "temp": 62,
    "wind": 6,
-   "gust": 9,
+   "gust": 11,
    "pop": 0,
    "precip": 0.0
   },
   "KC @ LAC": {
    "spread_home": 7.5,
    "total": 45.5,
-   "tt_home": 17.5,
-   "tt_away": 27.5,
    "dome": true
   },
   "NYG @ DAL": {
    "spread_home": -2.5,
    "total": 52.5,
-   "tt_home": 26.5,
+   "tt_home": 27.5,
    "tt_away": 25.5,
    "dome": true
   },
   "BUF @ MIA": {
    "spread_home": 16.5,
    "total": 46.5,
-   "tt_home": 14.0,
-   "tt_away": 31.5,
+   "tt_home": 13.5,
+   "tt_away": 28.5,
    "temp": 73,
    "wind": 16,
-   "gust": 18,
+   "gust": 19,
    "pop": 4,
    "precip": 0.0
   },
   "MIN @ NYJ": {
-   "spread_home": 3.5,
+   "spread_home": 3.25,
    "total": 41.5,
    "tt_home": 30.5,
    "tt_away": 22.5,
    "temp": 40,
    "wind": 7,
-   "gust": 17,
+   "gust": 10,
    "pop": 2,
    "precip": 0.0
   },
   "SEA @ CAR": {
    "spread_home": 3.5,
    "total": 45.5,
-   "tt_home": 20.5,
-   "tt_away": 24.5,
+   "tt_home": 21.5,
+   "tt_away": 23.5,
    "temp": 45,
    "wind": 8,
-   "gust": 13,
+   "gust": 11,
    "pop": 2,
    "precip": 0.0
   },
   "PIT @ TEN": {
    "spread_home": 2.5,
-   "total": 41.5,
-   "tt_home": 19.5,
-   "tt_away": 20.5,
+   "total": 41.0,
+   "tt_away": 21.5,
    "temp": 61,
    "wind": 6,
-   "gust": 15,
+   "gust": 14,
    "pop": 14,
    "precip": 0.0
   },
@@ -118,25 +115,23 @@
    "tt_away": 27.5,
    "temp": 41,
    "wind": 6,
-   "gust": 18,
+   "gust": 11,
    "pop": 4,
    "precip": 0.0
   },
   "NO @ ATL": {
    "spread_home": -1.5,
    "total": 44.5,
-   "tt_home": 22.5,
-   "tt_away": 21.5,
+   "tt_home": 23.5,
+   "tt_away": 23.5,
    "dome": true
   },
   "LA @ TB": {
    "spread_home": 3.5,
-   "total": 41.5,
-   "tt_home": 17.5,
-   "tt_away": 22.5,
+   "total": 41.25,
    "temp": 71,
    "wind": 14,
-   "gust": 18,
+   "gust": 17,
    "pop": 1,
    "precip": 0.0
   }
