@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29T04:02:25+00:00",
+ "updated": "2026-12-29T04:40:01+00:00",
  "games": {
   "BAL @ CIN": {
    "spread_home": -8.5,
@@ -31,7 +31,7 @@
    "dome": true
   },
   "NYG @ DAL": {
-   "spread_home": -2.5,
+   "spread_home": -2.75,
    "total": 53.5,
    "tt_home": 28.5,
    "tt_away": 25.5,
