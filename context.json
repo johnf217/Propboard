@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-31T20:41:27+00:00",
+ "updated": "2026-12-31T21:36:39+00:00",
  "games": {
   "BAL @ CIN": {
    "spread_home": -11.0,
    "total": 51.5,
    "tt_home": 31.5,
-   "tt_away": 20.5,
+   "tt_away": 19.5,
    "temp": 32,
    "wind": 1,
    "gust": 6,
@@ -78,7 +78,7 @@
    "temp": 52,
    "wind": 8,
    "gust": 22,
-   "pop": 11,
+   "pop": 12,
    "precip": 0.7
   },
   "IND @ CLE": {
@@ -114,11 +114,11 @@
    "spread_home": -17.0,
    "total": 41.5,
    "tt_home": 29.5,
-   "tt_away": 12.5,
+   "tt_away": 11.5,
    "temp": 51,
    "wind": 9,
    "gust": 21,
-   "pop": 79,
+   "pop": 64,
    "precip": 7.7
   },
   "LV @ ARI": {
@@ -153,12 +153,12 @@
   "HOU @ GB": {
    "spread_home": -3.5,
    "total": 41.5,
-   "tt_home": 23.0,
+   "tt_home": 23.5,
    "tt_away": 19.5,
    "temp": 45,
    "wind": 18,
    "gust": 38,
-   "pop": 45,
+   "pop": 36,
    "precip": 0.0
   }
  }
