@@ -1,14 +1,14 @@
 {
- "updated": "2027-01-01T02:13:09+00:00",
+ "updated": "2027-01-01T03:50:19+00:00",
  "games": {
   "WAS @ JAX": {
    "spread_home": -6.5,
    "total": 43.5,
    "tt_home": 25.5,
    "tt_away": 17.5,
-   "temp": 64,
-   "wind": 4,
-   "gust": 7,
+   "temp": 59,
+   "wind": 5,
+   "gust": 8,
    "pop": 0,
    "precip": 0.0
   },
@@ -34,11 +34,11 @@
    "temp": 73,
    "wind": 11,
    "gust": 11,
-   "pop": 1,
+   "pop": 0,
    "precip": 0.0
   },
   "MIN @ NYJ": {
-   "spread_home": 3.5,
+   "spread_home": 4.0,
    "total": 38.5,
    "tt_home": 16.5,
    "tt_away": 20.5,
@@ -67,7 +67,7 @@
    "temp": 52,
    "wind": 8,
    "gust": 24,
-   "pop": 12,
+   "pop": 10,
    "precip": 0.0
   },
   "IND @ CLE": {
@@ -107,7 +107,7 @@
    "temp": 52,
    "wind": 6,
    "gust": 11,
-   "pop": 64,
+   "pop": 68,
    "precip": 0.0
   },
   "LV @ ARI": {
@@ -125,7 +125,7 @@
    "temp": 42,
    "wind": 12,
    "gust": 35,
-   "pop": 1,
+   "pop": 0,
    "precip": 0.0
   },
   "DEN @ NE": {
@@ -147,7 +147,7 @@
    "temp": 47,
    "wind": 18,
    "gust": 38,
-   "pop": 36,
+   "pop": 22,
    "precip": 0.0
   }
  }
